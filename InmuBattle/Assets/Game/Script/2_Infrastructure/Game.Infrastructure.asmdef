@@ -1,0 +1,29 @@
+{
+    "name": "Game.Infrastructure",
+    "rootNamespace": "Game.Infrastructure",
+    "references": [
+        "Game.Domain",
+        "Game.Application.Contracts",
+        "Game.Infrastructure.AssetPreloader",
+        "Game.Kernel",
+        "Game.Kernel.Utils.Abstractions.SceneTransition",
+        "Game.Kernel.Utils.R3",
+        "Game.Kernel.Utils.Cysharp",
+        "VContainer",
+        "MessagePipe",
+        "MessagePipe.VContainer",
+        "UniTask",
+        "Unity.InputSystem",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

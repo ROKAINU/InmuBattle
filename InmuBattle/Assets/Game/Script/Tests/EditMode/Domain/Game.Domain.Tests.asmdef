@@ -1,0 +1,16 @@
+{
+  "name": "Game.Domain.EditTests",
+  "rootNamespace": "Game.Domain.EditTests",
+  "references": [
+    "Game.Domain"
+  ],
+  "precompiledReferences": [
+    "FluentAssertions.dll"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

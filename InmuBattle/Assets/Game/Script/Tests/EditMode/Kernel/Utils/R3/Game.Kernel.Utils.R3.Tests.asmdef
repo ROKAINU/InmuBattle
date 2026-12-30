@@ -1,0 +1,28 @@
+{
+    "name": "Game.Kernel.Utils.R3.EditTests",
+    "rootNamespace": "Game.Kernel.Utils.R3.EditTests",
+    "references": [
+        "Game.Kernel",
+        "Game.Kernel.Utils.R3",
+        "R3",
+        "R3.Unity"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "FluentAssertions.dll",
+        "NSubstitute.dll",
+        "R3.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

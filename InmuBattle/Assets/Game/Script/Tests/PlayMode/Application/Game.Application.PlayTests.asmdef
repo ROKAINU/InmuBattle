@@ -1,0 +1,37 @@
+{
+    "name": "Game.Application.PlayTests",
+    "rootNamespace": "Game.Application.PlayTests",
+    "references": [
+        "Game.Domain",
+        "Game.Application",
+        "Game.Application.Contracts",
+        "Game.Application.Runner",
+        "Game.Infrastructure",
+        "Game.Kernel",
+        "Game.Kernel.Utils.R3",
+        "Game.Kernel.Utils.Cysharp",
+        "UniTask",
+        "VContainer",
+        "R3.Unity"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "FluentAssertions.dll",
+        "NSubstitute.dll",
+        "UnityEngine.TestRunner.dll",
+        "UnityEditor.TestRunner.dll"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

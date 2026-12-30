@@ -1,0 +1,19 @@
+{
+  "name": "Game.Kernel.EditTests",
+  "rootNamespace": "Game.Kernel.EditTests",
+  "references": [
+    "Game.Kernel"
+  ],
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "FluentAssertions.dll",
+    "NSubstitute.dll"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

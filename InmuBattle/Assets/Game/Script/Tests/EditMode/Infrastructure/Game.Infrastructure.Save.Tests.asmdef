@@ -1,0 +1,26 @@
+{
+    "name": "Game.Infrastructure.EditTests",
+    "rootNamespace": "Game.Infrastructure.EditTests",
+    "references": [
+        "Game",
+        "Game.Domain",
+        "Game.Infrastructure",
+        "Game.Kernel"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "FluentAssertions.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

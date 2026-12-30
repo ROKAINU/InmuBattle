@@ -1,0 +1,16 @@
+{
+  "name": "Game.Kernel.Utils.Abstractions",
+  "rootNamespace": "Game.Kernel.Utils.Abstractions",
+  "references": [
+    "Game.Kernel"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

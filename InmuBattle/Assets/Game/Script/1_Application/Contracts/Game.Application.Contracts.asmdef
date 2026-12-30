@@ -1,0 +1,17 @@
+{
+    "name": "Game.Application.Contracts",
+    "rootNamespace": "Game.Application.Contracts",
+    "references": [
+        "Game.Domain",
+        "Game.Kernel"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
