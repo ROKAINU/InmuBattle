@@ -62,12 +62,6 @@ namespace Game.Infrastructure
 
                 if (_inputService.IsPausePressed())
                     _queue.Enqueue(new GameCommand.PauseCommand());
-
-                if (_inputService.GetAddScoreInput())
-                    _queue.Enqueue(new GameCommand.AddScoreCommand(1));
-
-                if (_inputService.IsShowJsonPressed() is int jsonKey && jsonKey > 0 && jsonKey <= 3)
-                    _queue.Enqueue(new GameCommand.ShowJsonCommand(jsonKey));
             }
         }
     }

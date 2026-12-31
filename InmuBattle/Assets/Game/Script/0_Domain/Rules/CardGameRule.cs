@@ -10,7 +10,7 @@ namespace Game.Domain
 
         public static bool CanDraw(GameMainState state, TurnOwner owner)
         {
-            if (state.Result != BattleResult.Playing 
+            if (state.Result != BattleResult.Playing
                 || state.ActiveTurn != owner)
                 return false;
 
@@ -23,10 +23,7 @@ namespace Game.Domain
             => Draw(state, owner, 1, new Random());
 
         public static GameMainState Draw(
-            GameMainState state,
-            TurnOwner owner,
-            int count,
-            Random random)
+            GameMainState state, TurnOwner owner, int count, Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -35,10 +32,7 @@ namespace Game.Domain
         }
 
         // 山札をセットした後、戦闘開始時に一度だけ呼び出す。
-        // 初期エナジーは GameMainState 側で設定済みの値を使う。
-        public static GameMainState StartBattle(
-            GameMainState state,
-            Random random)
+        public static GameMainState StartBattle(GameMainState state, Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -47,29 +41,24 @@ namespace Game.Domain
                 return state;
 
             // Playerが先攻で2、Enemyが後攻で3。
-            // Playerの初回ターンは開始済みとして、次回から通常の+2を適用する。
             state = state.With(
                 player: state.Player.With(
+                    deck: Shuffle(state.Player.Deck, random),
                     energy: new Energy(2),
                     pendingEnergyGain: 0,
                     hasStartedTurn: true),
                 enemy: state.Enemy.With(
+                    deck: Shuffle(state.Enemy.Deck, random),
                     energy: new Energy(3),
                     pendingEnergyGain: 0,
                     hasStartedTurn: false),
                 activeTurn: TurnOwner.Player);
 
-            return DrawCards(
-                state,
-                TurnOwner.Player,
-                CardsDrawnPerTurn,
-                random);
+            return DrawCards(state, TurnOwner.Player, CardsDrawnPerTurn, random);
         }
 
         public static bool CanPlayCard(
-            GameMainState state,
-            TurnOwner owner,
-            int handIndex)
+            GameMainState state, TurnOwner owner, int handIndex)
         {
             if (state.Result != BattleResult.Playing || state.ActiveTurn != owner)
                 return false;
@@ -82,16 +71,11 @@ namespace Game.Domain
         }
 
         public static GameMainState PlayCard(
-            GameMainState state,
-            TurnOwner owner,
-            int handIndex)
+            GameMainState state, TurnOwner owner, int handIndex)
             => PlayCard(state, owner, handIndex, new Random());
 
         public static GameMainState PlayCard(
-            GameMainState state,
-            TurnOwner owner,
-            int handIndex,
-            Random random)
+            GameMainState state, TurnOwner owner, int handIndex, Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -105,40 +89,29 @@ namespace Game.Domain
             if (!side.Energy.TrySpend(card.Definition.Cost, out var remainingEnergy))
                 return state;
 
-            // 1. 手札からカードを取り除き、コストを支払う。
-            // この時点では捨て札・除外には移動させない。
-            var updatedSide = side.With(
+            // 1. 手札から取り除き、コストを支払う
+            state = SetSide(state, owner, side.With(
                 energy: remainingEnergy,
-                hand: side.Hand.RemoveAt(handIndex));
+                hand: side.Hand.RemoveAt(handIndex)));
 
-            state = SetSide(state, owner, updatedSide);
-
-            // 2. カードの効果を処理する。
+            // 2. 効果を処理する
             foreach (var effect in card.Definition.Effects)
                 state = ApplyEffect(state, owner, effect, random);
 
-            // 3. 効果処理後のSideStateを取得する。
-            // 効果によってSideStateが更新されている可能性があるため、
-            // 最初に取得したsideをそのまま使わない。
+            // 3. 最後に捨て札か除外へ移動する
             side = GetSide(state, owner);
-
-            // 4. 最後にカードを捨て札または除外へ移動する。
             side = card.Definition.ExhaustOnPlay
                 ? side.With(exhaustPile: side.ExhaustPile.Add(card))
                 : side.With(discardPile: side.DiscardPile.Add(card));
 
-            state = SetSide(state, owner, side);
-
-            return UpdateResult(state);
+            return UpdateResult(SetSide(state, owner, side));
         }
 
         // 現在の手番側の被攻撃を解決してから次の手番へ進める。
         public static GameMainState ChangeTurn(GameMainState state)
             => ChangeTurn(state, new Random());
 
-        public static GameMainState ChangeTurn(
-            GameMainState state,
-            Random random)
+        public static GameMainState ChangeTurn(GameMainState state, Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -159,43 +132,30 @@ namespace Game.Domain
                 attacked: 0,
                 blocked: 0);
 
-            state = SetSide(state, endingOwner, endingSide);
-            state = UpdateResult(state);
+            state = UpdateResult(SetSide(state, endingOwner, endingSide));
 
             if (state.Result != BattleResult.Playing)
                 return state;
 
-            var nextOwner = endingOwner == TurnOwner.Player
-                ? TurnOwner.Enemy
-                : TurnOwner.Player;
-
+            var nextOwner = GetOpponent(endingOwner);
             var turnNumber = nextOwner == TurnOwner.Player
                 ? state.TurnNumber.Next()
                 : state.TurnNumber;
 
             var nextSide = GetSide(state, nextOwner);
 
-            // 初回だけ GameMainState に設定された先攻2／後攻3を維持。
-            // 以降は毎ターン2に、カード効果で予約された分を加える。
+            // 初回だけ StartBattle で設定した先攻2／後攻3を維持する。
             var startingEnergy = nextSide.HasStartedTurn
                 ? checked(EnergyPerTurn + nextSide.PendingEnergyGain)
                 : nextSide.Energy.Value;
 
-            nextSide = nextSide.With(
+            state = SetSide(state, nextOwner, nextSide.With(
                 energy: new Energy(startingEnergy),
                 pendingEnergyGain: 0,
-                hasStartedTurn: true);
+                hasStartedTurn: true));
+            state = state.With(activeTurn: nextOwner, turnNumber: turnNumber);
 
-            state = SetSide(state, nextOwner, nextSide);
-            state = state.With(
-                activeTurn: nextOwner,
-                turnNumber: turnNumber);
-
-            return DrawCards(
-                state,
-                nextOwner,
-                CardsDrawnPerTurn,
-                random);
+            return DrawCards(state, nextOwner, CardsDrawnPerTurn, random);
         }
 
         public static SideState ApplyDamage(SideState side, int damage)
@@ -205,10 +165,7 @@ namespace Game.Domain
             => side.Health.Value <= 0;
 
         private static GameMainState DrawCards(
-            GameMainState state,
-            TurnOwner owner,
-            int count,
-            Random random)
+            GameMainState state, TurnOwner owner, int count, Random random)
         {
             if (count <= 0
                 || state.Result != BattleResult.Playing
@@ -230,26 +187,21 @@ namespace Game.Domain
                     side = side.With(
                         deck: Shuffle(side.DiscardPile, random),
                         discardPile: ImmutableArray<Card>.Empty);
-
-                    state = SetSide(state, owner, side);
                 }
 
-                // 山札の末尾を一番上として、順番に引く。
+                // 山札の末尾を一番上として引く。
                 var top = side.Deck[side.Deck.Length - 1];
 
-                side = side.With(
+                state = SetSide(state, owner, side.With(
                     deck: side.Deck.RemoveAt(side.Deck.Length - 1),
-                    hand: side.Hand.Add(top));
-
-                state = SetSide(state, owner, side);
+                    hand: side.Hand.Add(top)));
             }
 
             return state;
         }
 
         private static ImmutableArray<Card> Shuffle(
-            ImmutableArray<Card> cards,
-            Random random)
+            ImmutableArray<Card> cards, Random random)
         {
             var shuffled = cards.ToBuilder();
 
@@ -264,79 +216,72 @@ namespace Game.Domain
             return shuffled.ToImmutable();
         }
 
+        // 対象を決めて ApplyTo を呼ぶ
         private static GameMainState ApplyEffect(
-            GameMainState state,
-            TurnOwner sourceOwner,
-            CardEffect effect,
-            Random random)
+            GameMainState state, TurnOwner source, CardEffect effect, Random random)
         {
+            var opponent = GetOpponent(source);
+
             switch (effect.Target)
             {
                 case CardTarget.Self:
-                    return ApplyEffectToSide(state, sourceOwner, effect, random);
+                    return ApplyTo(state, source, source, effect, random);
 
                 case CardTarget.Opponent:
-                    return ApplyEffectToSide(
-                        state,
-                        GetOpponent(sourceOwner),
-                        effect,
-                        random);
+                    return ApplyTo(state, source, opponent, effect, random);
 
                 case CardTarget.Both:
-                    state = ApplyEffectToSide(state, sourceOwner, effect, random);
-                    return ApplyEffectToSide(
-                        state,
-                        GetOpponent(sourceOwner),
-                        effect,
-                        random);
+                    state = ApplyTo(state, source, source, effect, random);
+                    return ApplyTo(state, source, opponent, effect, random);
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        nameof(effect),
-                        effect.Target,
-                        "Unknown card effect target.");
+                        nameof(effect), effect.Target, "Unknown card effect target.");
             }
         }
 
-        private static GameMainState ApplyEffectToSide(
-            GameMainState state,
-            TurnOwner targetOwner,
-            CardEffect effect,
-            Random random)
+        // 効果の本体。source は使った側、target は受ける側
+        private static GameMainState ApplyTo(
+            GameMainState state, TurnOwner source, TurnOwner target,
+            CardEffect effect, Random random)
         {
-            var side = GetSide(state, targetOwner);
+            var side = GetSide(state, target);
 
             switch (effect.Type)
             {
                 case CardEffectType.QueueAttack:
-                    side = side.With(
-                        attacked: checked(side.Attacked + effect.Amount));
-                    return SetSide(state, targetOwner, side);
+                    // 使った側 → 受ける側 の順にステータスを適用
+                    var attack = StatusCatalog.ModifyAttack(
+                        GetSide(state, source), effect.Amount);
+                    var damage = Math.Max(
+                        0, StatusCatalog.ModifyDamageTaken(side, attack));
+                    side = side.With(attacked: checked(side.Attacked + damage));
+                    break;
 
                 case CardEffectType.GainBlock:
-                    side = side.With(
-                        blocked: checked(side.Blocked + effect.Amount));
-                    return SetSide(state, targetOwner, side);
+                    var block = Math.Max(
+                        0, StatusCatalog.ModifyBlock(side, effect.Amount));
+                    side = side.With(blocked: checked(side.Blocked + block));
+                    break;
 
                 case CardEffectType.GainEnergyNextTurn:
-                    side = side.With(
-                        pendingEnergyGain: checked(
-                            side.PendingEnergyGain + effect.Amount));
-                    return SetSide(state, targetOwner, side);
+                    side = side.With(pendingEnergyGain: checked(
+                        side.PendingEnergyGain + effect.Amount));
+                    break;
 
                 case CardEffectType.DrawCards:
-                    return DrawCards(state, targetOwner, effect.Amount, random);
+                    return DrawCards(state, target, effect.Amount, random);
 
                 case CardEffectType.ApplyStatus:
-                    throw new NotSupportedException(
-                        "ApplyStatus card effects are not implemented yet.");
+                    side = side.AddStatus((StatusType)effect.StatusId, effect.Amount);
+                    break;
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        nameof(effect),
-                        effect.Type,
-                        "Unknown card effect type.");
+                        nameof(effect), effect.Type, "Unknown card effect type.");
             }
+
+            return SetSide(state, target, side);
         }
 
         private static TurnOwner GetOpponent(TurnOwner owner)
@@ -346,9 +291,7 @@ namespace Game.Domain
             => owner == TurnOwner.Player ? state.Player : state.Enemy;
 
         private static GameMainState SetSide(
-            GameMainState state,
-            TurnOwner owner,
-            SideState side)
+            GameMainState state, TurnOwner owner, SideState side)
             => owner == TurnOwner.Player
                 ? state.With(player: side)
                 : state.With(enemy: side);

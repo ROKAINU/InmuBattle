@@ -3,14 +3,6 @@ using System.Collections.Immutable;
 
 namespace Game.Domain
 {
-    public enum CardType
-    {
-        Attack,
-        Defense,
-        Energy,
-        Unique
-    }
-
     public enum CardEffectType
     {
         QueueAttack,
@@ -51,7 +43,6 @@ namespace Game.Domain
     {
         public int Id { get; }
         public string Name { get; }
-        public CardType Type { get; }
         public int Cost { get; }
         public ImmutableArray<CardEffect> Effects { get; }
         public bool ExhaustOnPlay { get; }
@@ -59,14 +50,12 @@ namespace Game.Domain
         public CardDefinition(
             int id,
             string name,
-            CardType type,
             int cost,
             ImmutableArray<CardEffect> effects,
             bool exhaustOnPlay = false)
         {
             Id = id;
             Name = name ?? throw new ArgumentNullException(nameof(name));
-            Type = type;
             Cost = Math.Max(0, cost);
             Effects = effects.IsDefault
                 ? ImmutableArray<CardEffect>.Empty

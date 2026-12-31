@@ -26,12 +26,14 @@ namespace Game.Infrastructure.LifetimeScopes
         [SerializeField] private BGMSO bgmSO = null!;
         [SerializeField] private GameMainUIInstance gameMainUIInstance = null!;
         
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         [SerializeField] private DebugSettingsSO? debugSettings;
-#endif
 
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(debugSettings != null
+                ? debugSettings
+                : ScriptableObject.CreateInstance<DebugSettingsSO>());
+
             // ========================================
             // MasterData
             // ========================================
@@ -48,19 +50,15 @@ namespace Game.Infrastructure.LifetimeScopes
             // Application層：CommandProcessor
             // ========================================
             builder.Register<AsyncCommandQueue<GameCommand>, AsyncCommandQueue<GameCommand>>(Lifetime.Scoped);
-            builder.Register<AddScoreCommandProcessor>(Lifetime.Scoped);
-            builder.Register<ShowJsonCommandProcessor>(Lifetime.Scoped);
-            builder.Register<ICommandHandler<GameCommand>>(
-                container => new GameCommandHandler(
-                    new IGameCommandProcessor[]
-                    {
-                        container.Resolve<AddScoreCommandProcessor>(),
-                        container.Resolve<ShowJsonCommandProcessor>(),
-                    },
-                    container.Resolve<LoggerBase>()
-                ),
-                Lifetime.Scoped
-            );
+            builder.Register<ICommandHandler<GameCommand>, GameCommandHandler>(Lifetime.Scoped);
+            builder.Register<BattleCommandProcessor>(Lifetime.Scoped);
+            builder.RegisterInstance(new System.Random());
+            builder.Register<IGameCommandProcessor[]>(
+                resolver => new IGameCommandProcessor[]
+                {
+                    resolver.Resolve<BattleCommandProcessor>(),
+                },
+                Lifetime.Scoped);
 
             // ========================================
             // Application層
@@ -81,7 +79,9 @@ namespace Game.Infrastructure.LifetimeScopes
             // Infrastructure層
             // ========================================
             builder.Register<IInputService, RealInputService>(Lifetime.Scoped);
-            builder.Register<ICommandEmitter, InputEmitter>(Lifetime.Scoped);
+
+            builder.Register<ICommandEmitter, InputEmitter>(Lifetime.Scoped)
+                .AsSelf();
 
             // ========================================
             // Presentation層
@@ -89,6 +89,7 @@ namespace Game.Infrastructure.LifetimeScopes
             builder.RegisterInstance(bgmSO);
             builder.RegisterInstance(gameMainUIInstance);
             builder.RegisterEntryPoint<GameMainPresenter>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<GameMainHudPresenter>(Lifetime.Scoped);
             builder.Register<GameMainCommandBinder>(Lifetime.Scoped);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
