@@ -14,66 +14,69 @@ namespace Game.Application.Runner
     public sealed class GameMainExecutor
     {
         private readonly IStore<GameGlobalState> _globalStore;
-
+        private readonly IStore<GameMainState> _gameMainStore;
         private readonly IGameLoop<GameMainLoopResult> _gameMainLoop;
         private readonly ICommandEmitter _inputEmitter;
         private readonly ISaveService _saveService;
         private readonly ISaveDataApplier _saveDataApplier;
         private readonly IEventPublisher<GameStartedMessage> _gameStartedPublisher;
         private readonly IEventPublisher<GameFinishedMessage> _gameFinishedPublisher;
+        private readonly Random _random;
         private readonly LoggerBase _logger;
 
         public GameMainExecutor(
-            IStore<GameGlobalState> globalStore, 
+            IStore<GameGlobalState> globalStore,
+            IStore<GameMainState> gameMainStore,
             IGameLoop<GameMainLoopResult> gameMainLoop,
             ICommandEmitter inputEmitter,
             ISaveService saveService,
             ISaveDataApplier saveDataApplier,
             IEventPublisher<GameStartedMessage> gameStartedPublisher,
             IEventPublisher<GameFinishedMessage> gameFinishedPublisher,
+            Random random,
             LoggerBase logger)
         {
             _globalStore = globalStore;
+            _gameMainStore = gameMainStore;
             _gameMainLoop = gameMainLoop;
             _inputEmitter = inputEmitter;
             _saveService = saveService;
             _saveDataApplier = saveDataApplier;
             _gameStartedPublisher = gameStartedPublisher;
             _gameFinishedPublisher = gameFinishedPublisher;
+            _random = random;
             _logger = logger;
         }
 
-        /// <summary>
-        /// ゲームのメインループを実行する。ゲームの状態を監視し、入力を処理し、ゲームの状態を更新する。
-        /// </summary>
-        /// <param name="ct">キャンセル用のトークン</param>
         public async UniTask ExecuteAsync(CancellationToken ct)
         {
-            _inputEmitter.Enable();
             try
             {
                 // セットアップ
                 var saveData = await _saveService.LoadGameDataAsync(ct).AsUniTask();
                 await _saveDataApplier.ApplyGameDataToStoresAsync(saveData);
-
                 _globalStore.Dispatch(GameGlobalStateReducer.ClearScore());
+
+                _gameMainStore.Dispatch(GameMainStateReducer.StartBattle(
+                    StarterDeck.Create(1), StarterDeck.Create(101), _random));
 
                 // 開始演出
                 await _gameStartedPublisher.PublishAsync(new GameStartedMessage(), ct).AsUniTask();
 
-                // ゲームメイン実行
+                // 演出中の入力を拾わないよう、ここで有効化
+                _inputEmitter.Enable();
+
                 GameMainLoopResult result = await _gameMainLoop.RunAsync(ct);
 
-                //セーブデータ保存
-                await _saveService.SaveGameDataAsync(GameSaveData.FromGlobalState(_globalStore.CurrentState), ct).AsUniTask();
+                await _saveService.SaveGameDataAsync(
+                    GameSaveData.FromGlobalState(_globalStore.CurrentState), ct).AsUniTask();
 
-                // ゲーム終了メッセージ発行
-                await _gameFinishedPublisher.PublishAsync(new GameFinishedMessage(result), ct).AsUniTask();
+                await _gameFinishedPublisher.PublishAsync(
+                    new GameFinishedMessage(result), ct).AsUniTask();
             }
             catch (OperationCanceledException)
             {
                 _logger.LogDebug("GameMainExecutor was canceled.");
-                return;
             }
             catch (Exception ex)
             {

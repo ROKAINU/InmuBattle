@@ -11,25 +11,27 @@ namespace Game.Domain
         /// <summary>ゲーム一時停止</summary>
         public sealed class PauseCommand : GameCommand {}
 
-        /// <summary>スコア加算</summary>
-        public sealed class AddScoreCommand : GameCommand
+        /// <summary>カード使用</summary>
+        public sealed class PlayCardCommand : GameCommand
         {
-            public int Amount { get; }
+            public TurnOwner Owner { get; }
+            public int HandIndex { get; }
 
-            public AddScoreCommand(int amount)
+            public PlayCardCommand(TurnOwner owner, int handIndex)
             {
-                Amount = amount;
+                Owner = owner;
+                HandIndex = handIndex;
             }
         }
 
-        /// <summary>JSON 表示</summary>
-        public sealed class ShowJsonCommand : GameCommand
+        /// <summary>ターン終了</summary>
+        public sealed class EndTurnCommand : GameCommand
         {
-            public int Id { get; }
+            public TurnOwner Owner { get; }
 
-            public ShowJsonCommand(int id)
+            public EndTurnCommand(TurnOwner owner)
             {
-                Id = id;
+                Owner = owner;
             }
         }
     }

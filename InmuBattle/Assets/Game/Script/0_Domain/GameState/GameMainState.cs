@@ -5,8 +5,8 @@ namespace Game.Domain
 {
     public sealed class GameMainState
     {
-        public SideState Player { get; }
-        public SideState Enemy { get; }
+        public SideState Player { get; } // 先行
+        public SideState Enemy { get; } // 後攻
         public TurnNumber TurnNumber { get; }
         public TurnOwner ActiveTurn { get; }
         public BattleResult Result { get; }
@@ -26,8 +26,11 @@ namespace Game.Domain
         }
 
         public static GameMainState Default { get; } = new GameMainState(
-            player: SideState.Default,
-            enemy: SideState.Default,
+            player: SideState.Default.With(
+                energy: new Energy(2),
+                hasStartedTurn: true),
+            enemy: SideState.Default.With(
+                energy: new Energy(3)),
             turnNumber: new TurnNumber(1),
             activeTurn: TurnOwner.Player,
             result: BattleResult.Playing);
