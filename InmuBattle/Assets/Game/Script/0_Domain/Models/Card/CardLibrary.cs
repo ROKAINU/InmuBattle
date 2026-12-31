@@ -18,10 +18,19 @@ namespace Game.Domain
 
         // ── 固有 ──
         public static readonly CardDefinition Draw =
-            DefineExhaust(4, "ドロー", 1, Effects.Draw(2));
+            Define(4, "ドロー", 1, Effects.Draw(2));
 
         public static readonly CardDefinition GetStrength =
             DefineExhaust(5, "筋力獲得", 1, Strength(2));
+
+        public static readonly CardDefinition BigDraw =
+            DefineExhaust(6, "大量ドロー", 0, Effects.Draw(5));
+
+        // ── 状態異常 ──
+        public static readonly CardDefinition Burn =
+            new CardDefinition(
+                100, "火傷", 0, ImmutableArray<CardEffect>.Empty,
+                isUnplayable: true, endTurnDamage: 5);
 
         private static CardDefinition Define(
             int id, string name, int cost,

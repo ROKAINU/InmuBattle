@@ -17,7 +17,12 @@ namespace Game.Presentation.View
         public void Set(Card card, bool canPlay, Action onClick)
         {
             nameText.text = card.Definition.Name;
-            costText.text = card.Definition.Cost.ToString();
+            
+            // 使用不可カードはコストを持たないので非表示
+            var hasCost = !card.Definition.IsUnplayable;
+            costText.gameObject.SetActive(hasCost);
+            if (hasCost)
+                costText.text = card.Definition.Cost.ToString();
 
             button.interactable = canPlay;
             button.onClick.RemoveAllListeners();

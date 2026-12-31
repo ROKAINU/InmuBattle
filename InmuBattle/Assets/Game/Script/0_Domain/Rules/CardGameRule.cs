@@ -58,6 +58,8 @@ namespace Game.Domain
                 state, TurnOwner.Player, SkillType.StrengthResonance, random);
             state = SkillCatalog.Activate(
                 state, TurnOwner.Enemy, SkillType.StrengthResonance, random);
+            state = SkillCatalog.Activate(
+                state, TurnOwner.Player, SkillType.Pollution, random);
 
             return DrawCards(state, TurnOwner.Player, CardsDrawnPerTurn, random);
         }
@@ -72,6 +74,7 @@ namespace Game.Domain
 
             return handIndex >= 0
                    && handIndex < side.Hand.Length
+                   && !side.Hand[handIndex].Definition.IsUnplayable
                    && side.Energy.CanAfford(side.Hand[handIndex].Definition.Cost);
         }
 
@@ -127,6 +130,12 @@ namespace Game.Domain
                 return state;
 
             var endingOwner = state.ActiveTurn;
+
+            // 最初に、手札に残ったカードのダメージを処理する
+            state = ApplyEndTurnHandDamage(state, endingOwner);
+            if (state.Result != BattleResult.Playing)
+                return state;
+            
             var endingSide = GetSide(state, endingOwner);
             var damage = Math.Max(0, endingSide.Attacked - endingSide.Blocked);
 
@@ -339,6 +348,26 @@ namespace Game.Domain
                 return state.With(result: BattleResult.EnemyWon);
 
             return state;
+        }
+
+        private static GameMainState ApplyEndTurnHandDamage(
+            GameMainState state, TurnOwner owner)
+        {
+            var side = GetSide(state, owner);
+
+            foreach (var card in side.Hand)
+            {
+                var damage = card.Definition.EndTurnDamage;
+                if (damage <= 0)
+                    continue;
+
+                // 防御で受け、使った分の防御は減らす
+                var absorbed = Math.Min(side.Blocked, damage);
+                side = side.With(blocked: side.Blocked - absorbed);
+                side = ApplyDamage(side, damage - absorbed);
+            }
+
+            return UpdateResult(SetSide(state, owner, side));
         }
     }
 }

@@ -46,13 +46,17 @@ namespace Game.Domain
         public int Cost { get; }
         public ImmutableArray<CardEffect> Effects { get; }
         public bool ExhaustOnPlay { get; }
+        public bool IsUnplayable { get; }
+        public int EndTurnDamage { get; }
 
         public CardDefinition(
             int id,
             string name,
             int cost,
             ImmutableArray<CardEffect> effects,
-            bool exhaustOnPlay = false)
+            bool exhaustOnPlay = false,
+            bool isUnplayable = false,
+            int endTurnDamage = 0)
         {
             Id = id;
             Name = name ?? throw new ArgumentNullException(nameof(name));
@@ -61,6 +65,8 @@ namespace Game.Domain
                 ? ImmutableArray<CardEffect>.Empty
                 : effects;
             ExhaustOnPlay = exhaustOnPlay;
+            IsUnplayable = isUnplayable;
+            EndTurnDamage = Math.Max(0, endTurnDamage);
         }
     }
 

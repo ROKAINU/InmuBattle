@@ -10,8 +10,6 @@ namespace Game.Domain
             (CardLibrary.Strike, 5),
             (CardLibrary.Guard, 5),
             (CardLibrary.Charge, 5),
-            (CardLibrary.Draw, 3),
-            (CardLibrary.GetStrength, 3)
         };
 
         public static ImmutableArray<Card> Create(int firstInstanceId)

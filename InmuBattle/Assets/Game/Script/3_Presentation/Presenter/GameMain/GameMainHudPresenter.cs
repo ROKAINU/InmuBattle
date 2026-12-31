@@ -59,14 +59,12 @@ namespace Game.Presentation
             _ui.OpponentHandView.Show(enemy.Hand.Length);
             _ui.DeckListView.SetDeck(self.Deck);
 
-            _ui.ResultText.text = state.Result switch
-            {
-                BattleResult.PlayerWon => "先攻の勝ち",
-                BattleResult.EnemyWon => "後攻の勝ち",
-                BattleResult.Draw => "引き分け",
-                _ => "",
-            };
-            _ui.EndTurnButton.interactable = canOperate;
+            var isFinished = state.Result != BattleResult.Playing;
+            _ui.ResultText.gameObject.SetActive(isFinished);
+            if (isFinished)
+                _ui.ResultText.text = state.Result == BattleResult.PlayerWon
+                    ? "先攻の勝ち"
+                    : "後攻の勝ち";
         }
 
         private static string FormatStatuses(SideState side)

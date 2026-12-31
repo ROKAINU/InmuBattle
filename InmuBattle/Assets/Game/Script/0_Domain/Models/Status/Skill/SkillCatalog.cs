@@ -16,6 +16,12 @@ namespace Game.Domain
                         new AddStatusEffect(CardTarget.Self, StatusType.GainStrengthOnBasicAttack, 2),
                         new AddStatusEffect(CardTarget.Both, StatusType.GiveStrengthOnBasicAttack, 1),
                     };
+                    
+                case SkillType.Pollution:
+                    return new ISkillEffect[]
+                    {
+                        new AddCardsToDeckEffect(CardTarget.Both, CardLibrary.Burn, 2)
+                    };
 
                 default:
                     throw new ArgumentOutOfRangeException(
