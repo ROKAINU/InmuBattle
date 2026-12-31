@@ -54,6 +54,11 @@ namespace Game.Domain
                     hasStartedTurn: false),
                 activeTurn: TurnOwner.Player);
 
+            state = SkillCatalog.Activate(
+                state, TurnOwner.Player, SkillType.StrengthResonance, random);
+            state = SkillCatalog.Activate(
+                state, TurnOwner.Enemy, SkillType.StrengthResonance, random);
+
             return DrawCards(state, TurnOwner.Player, CardsDrawnPerTurn, random);
         }
 
@@ -97,6 +102,8 @@ namespace Game.Domain
             // 2. 効果を処理する
             foreach (var effect in card.Definition.Effects)
                 state = ApplyEffect(state, owner, effect, random);
+
+            state = OnCardPlayed(state, owner, card);
 
             // 3. 最後に捨て札か除外へ移動する
             side = GetSide(state, owner);
@@ -214,6 +221,33 @@ namespace Game.Domain
             }
 
             return shuffled.ToImmutable();
+        }
+
+        // カード使用時に発動する処理は、ここに条件を追加する
+        private static GameMainState OnCardPlayed(
+            GameMainState state, TurnOwner owner, Card card)
+        {
+            if (IsBasicAttack(card))
+                state = OnBasicAttack(state, owner);
+
+            return state;
+        }
+
+        private static bool IsBasicAttack(Card card)
+            => card.Definition.Id == CardLibrary.Strike.Id;
+
+        private static GameMainState OnBasicAttack(
+            GameMainState state, TurnOwner attacker)
+        {
+            var side = GetSide(state, attacker);
+            var gain = side.Statuses.GetValueOrDefault(StatusType.GainStrengthOnBasicAttack);
+            var give = side.Statuses.GetValueOrDefault(StatusType.GiveStrengthOnBasicAttack);
+
+            state = SetSide(state, attacker, side.AddStatus(StatusType.Strength, gain));
+
+            var opponent = GetOpponent(attacker);
+            return SetSide(state, opponent,
+                GetSide(state, opponent).AddStatus(StatusType.Strength, give));
         }
 
         // 対象を決めて ApplyTo を呼ぶ

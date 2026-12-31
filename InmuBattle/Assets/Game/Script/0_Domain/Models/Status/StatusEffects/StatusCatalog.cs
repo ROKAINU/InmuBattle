@@ -11,6 +11,8 @@ namespace Game.Domain
             new StatusEffect[]
             {
                 new StrengthStatus(),
+                new GainStrengthOnBasicAttackStatus(),
+                new GiveStrengthOnBasicAttackStatus(),
             }
             .ToDictionary(effect => effect.Type);
 

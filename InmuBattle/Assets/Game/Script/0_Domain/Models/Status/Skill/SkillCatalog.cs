@@ -2,32 +2,19 @@ using System;
 
 namespace Game.Domain
 {
+
     public static class SkillCatalog
     {
-        private readonly struct Grant
-        {
-            public readonly CardTarget Target;
-            public readonly StatusType Status;
-            public readonly int Stacks;
-
-            public Grant(CardTarget target, StatusType status, int stacks)
-            {
-                Target = target;
-                Status = status;
-                Stacks = stacks;
-            }
-        }
-
-        // スキルを増やすときは、ここに定義を追加する
-        private static Grant[] GetGrants(SkillType skill)
+        // スキルを増やすときは、ここに効果の組み合わせを追加する
+        private static ISkillEffect[] GetEffects(SkillType skill)
         {
             switch (skill)
             {
                 case SkillType.StrengthResonance:
-                    return new[]
+                    return new ISkillEffect[]
                     {
-                        new Grant(CardTarget.Self, StatusType.GainStrengthOnBasicAttack, 2),
-                        new Grant(CardTarget.Both, StatusType.GiveStrengthOnBasicAttack, 1),
+                        new AddStatusEffect(CardTarget.Self, StatusType.GainStrengthOnBasicAttack, 2),
+                        new AddStatusEffect(CardTarget.Both, StatusType.GiveStrengthOnBasicAttack, 1),
                     };
 
                 default:
@@ -37,22 +24,10 @@ namespace Game.Domain
         }
 
         public static GameMainState Activate(
-            GameMainState state, TurnOwner user, SkillType skill)
+            GameMainState state, TurnOwner user, SkillType skill, Random random)
         {
-            foreach (var grant in GetGrants(skill))
-            {
-                var player = state.Player;
-                var enemy = state.Enemy;
-                var both = grant.Target == CardTarget.Both;
-                var self = grant.Target == CardTarget.Self;
-                var toPlayer = both || self == (user == TurnOwner.Player);
-                var toEnemy = both || self == (user == TurnOwner.Enemy);
-
-                if (toPlayer) player = player.AddStatus(grant.Status, grant.Stacks);
-                if (toEnemy) enemy = enemy.AddStatus(grant.Status, grant.Stacks);
-
-                state = state.With(player: player, enemy: enemy);
-            }
+            foreach (var effect in GetEffects(skill))
+                state = effect.Apply(state, user, random);
 
             return state;
         }
