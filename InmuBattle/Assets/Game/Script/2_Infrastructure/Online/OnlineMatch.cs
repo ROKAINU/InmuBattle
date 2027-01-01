@@ -106,9 +106,20 @@ namespace Game.Infrastructure
             if (s.gainOnAttack > 0) statuses = statuses.SetItem(StatusType.GainStrengthOnBasicAttack, s.gainOnAttack);
             if (s.giveOnAttack > 0) statuses = statuses.SetItem(StatusType.GiveStrengthOnBasicAttack, s.giveOnAttack);
 
+            var deck = ImmutableArray.CreateBuilder<Card>();
+            if (s.deck != null && s.deck.Length > 0)
+            {
+                foreach (var c in s.deck)
+                    deck.Add(new Card(c.iid, CardLibrary.Find(c.def)));
+            }
+            else
+            {
+                deck.AddRange(Hidden(s.deckCount, hiddenId - 100));
+            }
+
             return new SideState(
                 new Health(s.hp),
-                Hidden(s.deckCount, hiddenId - 100),
+                deck.ToImmutable(),
                 hand.ToImmutable(),
                 Hidden(s.discardCount, hiddenId - 300),
                 Hidden(s.exhaustCount, hiddenId - 500),
@@ -142,6 +153,7 @@ namespace Game.Infrastructure
             public int hp, energy, attacked, blocked, strength, gainOnAttack, giveOnAttack, pendingEnergy;
             public int handCount, deckCount, discardCount, exhaustCount;
             public CardData[] hand;
+            public CardData[] deck;
         }
 
         [Serializable]

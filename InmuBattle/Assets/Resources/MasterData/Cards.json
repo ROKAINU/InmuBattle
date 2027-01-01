@@ -1,0 +1,109 @@
+{
+  "cards": [
+    {
+      "id": 1,
+      "name": "攻撃",
+      "cost": 1,
+      "exhaust": false,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "QueueAttack",
+          "target": "Opponent",
+          "amount": 5,
+          "status": ""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "防御",
+      "cost": 1,
+      "exhaust": false,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "GainBlock",
+          "target": "Self",
+          "amount": 5,
+          "status": ""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "エナジー",
+      "cost": 1,
+      "exhaust": false,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "GainEnergyNextTurn",
+          "target": "Self",
+          "amount": 2,
+          "status": ""
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "基本ドロー",
+      "cost": 1,
+      "exhaust": false,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "DrawCards",
+          "target": "Self",
+          "amount": 3,
+          "status": ""
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "筋力獲得",
+      "cost": 1,
+      "exhaust": true,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "ApplyStatus",
+          "target": "Self",
+          "amount": 2,
+          "status": "Strength"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "大量ドロー",
+      "cost": 0,
+      "exhaust": true,
+      "unplayable": false,
+      "endTurnDamage": 0,
+      "effects": [
+        {
+          "type": "DrawCards",
+          "target": "Self",
+          "amount": 5,
+          "status": ""
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "name": "火傷",
+      "cost": 0,
+      "exhaust": false,
+      "unplayable": true,
+      "endTurnDamage": 5,
+      "effects": []
+    }
+  ]
+}

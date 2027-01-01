@@ -1,0 +1,55 @@
+{
+  "characters": [
+    {
+      "id": "Power",
+      "name": "メカインムチャーハン師匠",
+      "skill": "StrengthResonance",
+      "cards": [
+        {
+          "card": 6,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "Drawer",
+      "name": "マゾチュウ",
+      "skill": "Pollution",
+      "cards": [
+        {
+          "card": 4,
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "StrengthResonance",
+      "statuses": [
+        {
+          "target": "Self",
+          "status": "GainStrengthOnBasicAttack",
+          "stacks": 2
+        },
+        {
+          "target": "Both",
+          "status": "GiveStrengthOnBasicAttack",
+          "stacks": 1
+        }
+      ],
+      "addCards": []
+    },
+    {
+      "id": "Pollution",
+      "statuses": [],
+      "addCards": [
+        {
+          "target": "Both",
+          "card": 100,
+          "count": 2
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "startHp": 50,
+    "firstEnergy": 2,
+    "secondEnergy": 3,
+    "energyPerTurn": 2,
+    "drawPerTurn": 5,
+    "maxHand": 10
+  },
+  "basicDeck": [
+    {
+      "card": 1,
+      "count": 5
+    },
+    {
+      "card": 2,
+      "count": 5
+    },
+    {
+      "card": 3,
+      "count": 5
+    }
+  ],
+  "match": {
+    "first": "Power",
+    "second": "Drawer"
+  }
+}

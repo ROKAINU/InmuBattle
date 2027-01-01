@@ -5,9 +5,9 @@ namespace Game.Domain
 {
     public static class CardGameRule
     {
-        public const int EnergyPerTurn = 2;
-        public const int CardsDrawnPerTurn = 5;
-        public const int MaxHandSize = 10;
+        public static int EnergyPerTurn => GameData.Current.rules.energyPerTurn;
+        public static int CardsDrawnPerTurn => GameData.Current.rules.drawPerTurn;
+        public static int MaxHandSize => GameData.Current.rules.maxHand;
 
         public static bool CanDraw(GameMainState state, TurnOwner owner)
         {
@@ -45,17 +45,19 @@ namespace Game.Domain
 
             // Playerが先攻で2、Enemyが後攻で3。
             state = state.With(
-                player: state.Player.With(
-                    deck: Shuffle(state.Player.Deck, random),
-                    energy: new Energy(2),
-                    pendingEnergyGain: 0,
-                    hasStartedTurn: true),
-                enemy: state.Enemy.With(
-                    deck: Shuffle(state.Enemy.Deck, random),
-                    energy: new Energy(3),
-                    pendingEnergyGain: 0,
-                    hasStartedTurn: false),
-                activeTurn: TurnOwner.Player);
+            player: state.Player.With(
+                health: new Health(GameData.Current.rules.startHp),
+                deck: Shuffle(state.Player.Deck, random),
+                energy: new Energy(GameData.Current.rules.firstEnergy),
+                pendingEnergyGain: 0,
+                hasStartedTurn: true),
+            enemy: state.Enemy.With(
+                health: new Health(GameData.Current.rules.startHp),
+                deck: Shuffle(state.Enemy.Deck, random),
+                energy: new Energy(GameData.Current.rules.secondEnergy),
+                pendingEnergyGain: 0,
+                hasStartedTurn: false),
+            activeTurn: TurnOwner.Player);
 
             state = SkillCatalog.Activate(state, TurnOwner.Player, playerSkill, random);
             state = SkillCatalog.Activate(state, TurnOwner.Enemy, enemySkill, random);
