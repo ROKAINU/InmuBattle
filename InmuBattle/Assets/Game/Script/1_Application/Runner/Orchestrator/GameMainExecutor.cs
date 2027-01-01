@@ -25,6 +25,7 @@ namespace Game.Application.Runner
         private readonly LoggerBase _logger;
 
         private readonly MatchSetUp _matchSetUp;
+        private readonly IOnlineMatch _online;
 
         public GameMainExecutor(
             IStore<GameGlobalState> globalStore,
@@ -37,7 +38,8 @@ namespace Game.Application.Runner
             IEventPublisher<GameFinishedMessage> gameFinishedPublisher,
             Random random,
             LoggerBase logger,
-            MatchSetUp matchSetUp)
+            MatchSetUp matchSetUp,
+            IOnlineMatch online)
         {
             _globalStore = globalStore;
             _gameMainStore = gameMainStore;
@@ -51,6 +53,7 @@ namespace Game.Application.Runner
             _logger = logger;
 
             _matchSetUp = matchSetUp;
+            _online = online;
         }
 
         public async UniTask ExecuteAsync(CancellationToken ct)
@@ -62,17 +65,12 @@ namespace Game.Application.Runner
                 await _saveDataApplier.ApplyGameDataToStoresAsync(saveData);
                 _globalStore.Dispatch(GameGlobalStateReducer.ClearScore());
 
-                // デッキ確定
-                var playerDeck = _matchSetUp.Player.CreateDeck(1);
-                var enemyDeck = _matchSetUp.Enemy.CreateDeck(playerDeck.Length + 1);
-
-                _gameMainStore.Dispatch(GameMainStateReducer.StartBattle(
-                    playerDeck, enemyDeck,
-                    _matchSetUp.Player.Skill, _matchSetUp.Enemy.Skill,
-                    _random));
+                // オンライン対戦に接続
+                await _online.ConnectAsync(ct);
 
                 // 開始演出
-                await _gameStartedPublisher.PublishAsync(new GameStartedMessage(), ct).AsUniTask();
+                await _gameStartedPublisher.PublishAsync(
+                    new GameStartedMessage(), ct).AsUniTask();
 
                 // 演出中の入力を拾わないよう、ここで有効化
                 _inputEmitter.Enable();
@@ -91,7 +89,8 @@ namespace Game.Application.Runner
             }
             catch (Exception ex)
             {
-                _logger.LogException(ex, "An error occurred during GameMainExecutor execution.");
+                _logger.LogException(
+                    ex, "An error occurred during GameMainExecutor execution.");
             }
             finally
             {

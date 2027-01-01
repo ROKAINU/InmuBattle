@@ -3,7 +3,8 @@
     "rootNamespace": "Game.Application.Contracts",
     "references": [
         "Game.Domain",
-        "Game.Kernel"
+        "Game.Kernel",
+        "UniTask"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -3,7 +3,9 @@
     "rootNamespace": "Game.Infrastructure",
     "references": [
         "Game.Domain",
+        "Game.Application",
         "Game.Application.Contracts",
+        "Game.Application.Runner",
         "Game.Infrastructure.AssetPreloader",
         "Game.Kernel",
         "Game.Kernel.Utils.Abstractions.SceneTransition",
@@ -15,7 +17,8 @@
         "UniTask",
         "Unity.InputSystem",
         "Unity.Addressables",
-        "Unity.ResourceManager"
+        "Unity.ResourceManager",
+        "colyseus.nativewebsocket"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

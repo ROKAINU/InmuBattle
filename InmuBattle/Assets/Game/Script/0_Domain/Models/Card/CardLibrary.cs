@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using static Game.Domain.Effects;
 
@@ -45,5 +46,22 @@ namespace Game.Domain
             => new CardDefinition(
                 id, name, cost, ImmutableArray.Create(effects),
                 exhaustOnPlay: true);
+
+        public static CardDefinition Find(int id)
+        {
+            foreach (var card in new[]{
+                Strike, 
+                Guard, 
+                Charge, 
+                Draw, 
+                GetStrength, 
+                BigDraw, 
+                Burn })
+            {
+                if (card.Id == id) return card;
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(id), id, "Unknown card id.");
+        }
     }
 }

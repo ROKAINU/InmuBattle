@@ -6,7 +6,7 @@ namespace Game.Domain
     public static class CardGameRule
     {
         public const int EnergyPerTurn = 2;
-        public const int CardsDrawnPerTurn = 6;
+        public const int CardsDrawnPerTurn = 5;
         public const int MaxHandSize = 10;
 
         public static bool CanDraw(GameMainState state, TurnOwner owner)

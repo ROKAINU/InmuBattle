@@ -35,6 +35,8 @@ namespace Game.Infrastructure.LifetimeScopes
                 //CharacterLibrary.Drawer,
                 CharacterLibrary.Drawer));
 
+            
+
             builder.RegisterInstance(debugSettings != null
                 ? debugSettings
                 : ScriptableObject.CreateInstance<DebugSettingsSO>());
@@ -57,11 +59,14 @@ namespace Game.Infrastructure.LifetimeScopes
             builder.Register<AsyncCommandQueue<GameCommand>, AsyncCommandQueue<GameCommand>>(Lifetime.Scoped);
             builder.Register<ICommandHandler<GameCommand>, GameCommandHandler>(Lifetime.Scoped);
             builder.Register<BattleCommandProcessor>(Lifetime.Scoped);
+            builder.Register<OnlineMatch>(Lifetime.Scoped)
+                .As<IOnlineMatch>()
+                .AsSelf();
             builder.RegisterInstance(new System.Random());
             builder.Register<IGameCommandProcessor[]>(
                 resolver => new IGameCommandProcessor[]
                 {
-                    resolver.Resolve<BattleCommandProcessor>(),
+                    resolver.Resolve<OnlineMatch>(),
                 },
                 Lifetime.Scoped);
 
