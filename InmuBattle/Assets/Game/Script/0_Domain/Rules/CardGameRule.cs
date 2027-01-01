@@ -6,7 +6,8 @@ namespace Game.Domain
     public static class CardGameRule
     {
         public const int EnergyPerTurn = 2;
-        public const int CardsDrawnPerTurn = 5;
+        public const int CardsDrawnPerTurn = 6;
+        public const int MaxHandSize = 10;
 
         public static bool CanDraw(GameMainState state, TurnOwner owner)
         {
@@ -15,7 +16,9 @@ namespace Game.Domain
                 return false;
 
             var side = GetSide(state, owner);
-            return !side.Deck.IsEmpty || !side.DiscardPile.IsEmpty;
+            
+            return side.Hand.Length < MaxHandSize
+                && (!side.Deck.IsEmpty || !side.DiscardPile.IsEmpty);
         }
 
         // 既存の1枚ドロー呼び出し用。
@@ -32,7 +35,7 @@ namespace Game.Domain
         }
 
         // 山札をセットした後、戦闘開始時に一度だけ呼び出す。
-        public static GameMainState StartBattle(GameMainState state, Random random)
+        public static GameMainState StartBattle(GameMainState state, SkillType playerSkill, SkillType enemySkill, Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -54,12 +57,8 @@ namespace Game.Domain
                     hasStartedTurn: false),
                 activeTurn: TurnOwner.Player);
 
-            state = SkillCatalog.Activate(
-                state, TurnOwner.Player, SkillType.StrengthResonance, random);
-            state = SkillCatalog.Activate(
-                state, TurnOwner.Enemy, SkillType.StrengthResonance, random);
-            state = SkillCatalog.Activate(
-                state, TurnOwner.Player, SkillType.Pollution, random);
+            state = SkillCatalog.Activate(state, TurnOwner.Player, playerSkill, random);
+            state = SkillCatalog.Activate(state, TurnOwner.Enemy, enemySkill, random);
 
             return DrawCards(state, TurnOwner.Player, CardsDrawnPerTurn, random);
         }
@@ -193,6 +192,10 @@ namespace Game.Domain
             for (var i = 0; i < count; i++)
             {
                 var side = GetSide(state, owner);
+
+                // 手札がいっぱいなら引かない
+                if (side.Hand.Length >= MaxHandSize)
+                    break;
 
                 // 山札が空になった場合だけ、捨て札をシャッフルして戻す。
                 if (side.Deck.IsEmpty)

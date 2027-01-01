@@ -15,12 +15,12 @@ namespace Game.Domain
         public sealed class PlayCardCommand : GameCommand
         {
             public TurnOwner Owner { get; }
-            public int HandIndex { get; }
+            public int CardInstanceId { get; }
 
-            public PlayCardCommand(TurnOwner owner, int handIndex)
+            public PlayCardCommand(TurnOwner owner, int cardInstanceId)
             {
                 Owner = owner;
-                HandIndex = handIndex;
+                CardInstanceId = cardInstanceId;
             }
         }
 

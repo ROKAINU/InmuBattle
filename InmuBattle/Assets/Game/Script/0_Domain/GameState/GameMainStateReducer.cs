@@ -11,6 +11,8 @@ namespace Game.Domain
         public static Func<GameMainState, GameMainState> StartBattle(
             ImmutableArray<Card> playerDeck,
             ImmutableArray<Card> enemyDeck,
+            SkillType playerSkill,
+            SkillType enemySkill,
             Random random)
             => _ =>
             {
@@ -18,7 +20,8 @@ namespace Game.Domain
                 state = state.With(
                     player: state.Player.With(deck: playerDeck),
                     enemy: state.Enemy.With(deck: enemyDeck));
-                return CardGameRule.StartBattle(state, random);
+
+                return CardGameRule.StartBattle(state, playerSkill, enemySkill, random);
             };
 
         public static Func<GameMainState, GameMainState> PlayCard(

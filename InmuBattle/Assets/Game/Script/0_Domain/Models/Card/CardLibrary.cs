@@ -18,7 +18,7 @@ namespace Game.Domain
 
         // ── 固有 ──
         public static readonly CardDefinition Draw =
-            Define(4, "ドロー", 1, Effects.Draw(2));
+            Define(4, "基本ドロー", 1, Effects.Draw(3));
 
         public static readonly CardDefinition GetStrength =
             DefineExhaust(5, "筋力獲得", 1, Strength(2));

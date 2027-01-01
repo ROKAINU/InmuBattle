@@ -31,21 +31,29 @@ namespace Game.Application.Runner
 
             switch (command)
             {
-                case GameCommand.PlayCardCommand play
-                    when CardGameRule.CanPlayCard(state, play.Owner, play.HandIndex):
+                case GameCommand.PlayCardCommand play:
+                    var index = GameActionRule.FindHandIndex(
+                        state, play.Owner, play.CardInstanceId);
+
+                    if (!CardGameRule.CanPlayCard(state, play.Owner, index))
+                        break;
+
                     _store.Dispatch(GameMainStateReducer.PlayCard(
-                        play.Owner, play.HandIndex, _random));
+                        play.Owner, index, _random));
+
                     return UniTask.FromResult(CommandResult.Success);
 
                 case GameCommand.EndTurnCommand end
                     when state.ActiveTurn == end.Owner:
-                    _store.Dispatch(GameMainStateReducer.ChangeTurn(_random));
-                    return UniTask.FromResult(CommandResult.Success);
 
-                default:
-                    return UniTask.FromResult(CommandResult.Fail(
-                        "今は実行できません。", CommandResultCode.InvalidArgument));
+                    _store.Dispatch(GameMainStateReducer.ChangeTurn(_random));
+
+                    return UniTask.FromResult(CommandResult.Success);
             }
+
+            return UniTask.FromResult(CommandResult.Fail(
+                "今は実行できません。",
+                CommandResultCode.InvalidArgument));
         }
     }
 }

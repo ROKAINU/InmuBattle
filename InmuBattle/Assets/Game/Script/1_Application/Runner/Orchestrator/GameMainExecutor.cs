@@ -24,6 +24,8 @@ namespace Game.Application.Runner
         private readonly Random _random;
         private readonly LoggerBase _logger;
 
+        private readonly MatchSetUp _matchSetUp;
+
         public GameMainExecutor(
             IStore<GameGlobalState> globalStore,
             IStore<GameMainState> gameMainStore,
@@ -34,7 +36,8 @@ namespace Game.Application.Runner
             IEventPublisher<GameStartedMessage> gameStartedPublisher,
             IEventPublisher<GameFinishedMessage> gameFinishedPublisher,
             Random random,
-            LoggerBase logger)
+            LoggerBase logger,
+            MatchSetUp matchSetUp)
         {
             _globalStore = globalStore;
             _gameMainStore = gameMainStore;
@@ -46,6 +49,8 @@ namespace Game.Application.Runner
             _gameFinishedPublisher = gameFinishedPublisher;
             _random = random;
             _logger = logger;
+
+            _matchSetUp = matchSetUp;
         }
 
         public async UniTask ExecuteAsync(CancellationToken ct)
@@ -57,8 +62,14 @@ namespace Game.Application.Runner
                 await _saveDataApplier.ApplyGameDataToStoresAsync(saveData);
                 _globalStore.Dispatch(GameGlobalStateReducer.ClearScore());
 
+                // デッキ確定
+                var playerDeck = _matchSetUp.Player.CreateDeck(1);
+                var enemyDeck = _matchSetUp.Enemy.CreateDeck(playerDeck.Length + 1);
+
                 _gameMainStore.Dispatch(GameMainStateReducer.StartBattle(
-                    StarterDeck.Create(1), StarterDeck.Create(101), _random));
+                    playerDeck, enemyDeck,
+                    _matchSetUp.Player.Skill, _matchSetUp.Enemy.Skill,
+                    _random));
 
                 // 開始演出
                 await _gameStartedPublisher.PublishAsync(new GameStartedMessage(), ct).AsUniTask();

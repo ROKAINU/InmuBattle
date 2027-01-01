@@ -79,7 +79,15 @@ namespace Game.Presentation
         }
 
         private void OnCardClicked(int handIndex)
-            => _commandQueue.Enqueue(new GameCommand.PlayCardCommand(
-                _settings.ViewerOf(_gameMainStore.CurrentState), handIndex));
+        {
+            var state = _gameMainStore.CurrentState;
+            var owner = _settings.ViewerOf(state);
+            var hand = owner == TurnOwner.Player ? state.Player.Hand : state.Enemy.Hand;
+
+            if (handIndex < 0 || handIndex >= hand.Length) return;
+
+            _commandQueue.Enqueue(new GameCommand.PlayCardCommand(
+                owner, hand[handIndex].InstanceId));
+        }
     }
 }

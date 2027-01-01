@@ -6,7 +6,7 @@ namespace Game.Domain
         public static readonly CharacterDefinition Power = new CharacterDefinition(
             "メカインムチャーハン師匠",
             SkillType.StrengthResonance,
-            (CardLibrary.GetStrength, 3));
+            (CardLibrary.BigDraw, 1));
 
         public static readonly CharacterDefinition Drawer = new CharacterDefinition(
             "マゾチュウ",

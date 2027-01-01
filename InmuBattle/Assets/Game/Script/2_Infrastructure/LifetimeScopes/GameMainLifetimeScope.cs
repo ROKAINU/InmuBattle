@@ -30,6 +30,11 @@ namespace Game.Infrastructure.LifetimeScopes
 
         protected override void Configure(IContainerBuilder builder)
         {
+            builder.RegisterInstance(new MatchSetUp(
+                CharacterLibrary.Power,
+                //CharacterLibrary.Drawer,
+                CharacterLibrary.Drawer));
+
             builder.RegisterInstance(debugSettings != null
                 ? debugSettings
                 : ScriptableObject.CreateInstance<DebugSettingsSO>());

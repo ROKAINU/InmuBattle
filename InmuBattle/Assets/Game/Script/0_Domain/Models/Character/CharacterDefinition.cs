@@ -6,12 +6,12 @@ namespace Game.Domain
     public sealed class CharacterDefinition
     {
         public string Name { get; }
-        public SkillType? Skill { get; }
+        public SkillType Skill { get; }
         public ImmutableArray<(CardDefinition Definition, int Count)> UniqueCards { get; }
 
         public CharacterDefinition(
             string name,
-            SkillType? skill,
+            SkillType skill,
             params (CardDefinition Definition, int Count)[] uniqueCards)
         {
             Name = name ?? throw new ArgumentNullException(nameof(name));
