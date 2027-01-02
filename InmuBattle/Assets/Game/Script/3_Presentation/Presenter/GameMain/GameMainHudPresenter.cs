@@ -28,6 +28,16 @@ namespace Game.Presentation
 
         private GameMainState? _shown;
 
+        // タイマー演出
+        private const float WarningSeconds = 10f;
+        private Color? _timerColor;
+        private Vector3? _timerScale;
+
+        // 攻撃をすべて防いだときの色変化
+        private const float FadeSeconds = 0.4f;
+        private bool _blockedAll;
+        private float _blockBlend;
+
         public GameMainHudPresenter(
             IStore<GameMainState> store,
             GameMainUIInstance ui,
@@ -42,8 +52,15 @@ namespace Game.Presentation
 
         public void Tick()
         {
-            var remaining = Mathf.Max(0f, _match.TurnDeadline - Time.realtimeSinceStartup);
+            // タイマー表示・警告アニメーション
+            var remaining = Mathf.Max(
+                0f,
+                _match.TurnDeadline - Time.realtimeSinceStartup);
+
             _ui.TimeText.text = $"{Mathf.CeilToInt(remaining)}";
+
+            AnimateTimer(remaining);
+            AnimateBlockColor();
 
             var state = _store.CurrentState;
 
@@ -72,10 +89,16 @@ namespace Game.Presentation
             _ui.OutgoingAttackText.text =
                 $"{waitingSide.Attacked}";
 
-            _ui.IncomingAttackText.text =
-                $"{Math.Max(0, activeSide.Attacked - activeSide.Blocked)}";
+            var incoming = Math.Max(
+                0,
+                activeSide.Attacked - activeSide.Blocked);
 
+            _ui.IncomingAttackText.text = $"{incoming}";
             _ui.SelfBlockText.text = $"{activeSide.Blocked}";
+
+            // 攻撃があって、全部防げたときだけ
+            _blockedAll =
+                activeSide.Attacked > 0 && incoming == 0;
 
             // 自分のステータス。
             _ui.SelfHealthText.text = $"{self.Health.Value}";
@@ -178,6 +201,34 @@ namespace Game.Presentation
             }
         }
 
+        /// <summary>
+        /// 攻撃をすべて防いだときの色変化。
+        /// </summary>
+        private void AnimateBlockColor()
+        {
+            // 防ぎきったら少しずつ変化し、それ以外はすぐ元に戻す。
+            _blockBlend = _blockedAll
+                ? Mathf.MoveTowards(
+                    _blockBlend,
+                    1f,
+                    Time.deltaTime / FadeSeconds)
+                : 0f;
+
+            var t = Mathf.SmoothStep(
+                0f,
+                1f,
+                _blockBlend);
+
+            _ui.IncomingAttackText.color =
+                _ui.IncomingAttackTextColor.Lerp(t);
+
+            _ui.SelfBlockText.color =
+                _ui.SelfBlockTextColor.Lerp(t);
+
+            _ui.IncomingAttackBackground.color =
+                _ui.IncomingAttackBackgroundColor.Lerp(t);
+        }
+
         private static void SetSprite(
             Image image,
             Sprite? sprite)
@@ -227,6 +278,7 @@ namespace Game.Presentation
                 Mathf.InverseLerp(0.6f, 0.1f, ratio));
 
             fill.fillAmount = ratio;
+
             fill.color = Color.Lerp(
                 FullHpColor,
                 LowHpColor,
@@ -240,5 +292,45 @@ namespace Game.Presentation
                     .Where(p => p.Value != 0)
                     .OrderBy(p => p.Key)
                     .Select(p => $"{p.Key} {p.Value}"));
+
+        /// <summary>
+        /// 残り10秒以下で、数字が変わるたびに
+        /// 「大きくなる→戻る→待つ」を繰り返す。
+        /// </summary>
+        private void AnimateTimer(float remaining)
+        {
+            const float PulseSeconds = 0.4f;
+
+            var text = _ui.TimeText;
+
+            _timerColor ??= text.color;
+            _timerScale ??= text.transform.localScale;
+
+            // 残り時間がない、または警告時間外なら通常表示。
+            if (remaining <= 0f || remaining > WarningSeconds)
+            {
+                text.color = _timerColor.Value;
+                text.transform.localScale = _timerScale.Value;
+                return;
+            }
+
+            // 今の数字に変わってからの経過秒数（0～1）。
+            var elapsed =
+                Mathf.CeilToInt(remaining) - remaining;
+
+            // 0→1→0 と動き、残りの時間は0のまま。
+            var wave = elapsed < PulseSeconds
+                ? Mathf.Sin(elapsed / PulseSeconds * Mathf.PI)
+                : 0f;
+
+            text.color = new Color32(
+                0xDC,
+                0x00,
+                0x00,
+                0xFF);
+
+            text.transform.localScale =
+                _timerScale.Value * Mathf.Lerp(1f, 1.3f, wave);
+        }
     }
 }

@@ -60,6 +60,13 @@ namespace Game.Presentation.View
         [Header("キャラ")]
         [SerializeField] private Image backgroundImage = null!;
         [SerializeField] private Image selfPortraitImage = null!;
+        
+        [Header("被攻撃の色（残りダメージ0で変化）")]
+        [SerializeField] private Image incomingAttackBackground = null!;
+        [SerializeField] private ColorPair incomingAttackTextColor = new ColorPair();
+        [SerializeField] private ColorPair selfBlockTextColor = new ColorPair();
+        [SerializeField] private ColorPair incomingAttackBackgroundColor = new ColorPair();
+
         //[SerializeField] private Image enemyPortraitImage = null!;
         [Header("待機画面")]
         [SerializeField] private GameObject waitingPanel = null!;
@@ -110,5 +117,20 @@ namespace Game.Presentation.View
         public GameObject SurrenderWindow => surrenderWindow;
         public Button SurrenderYesButton => surrenderYesButton;
         public Button SurrenderNoButton => surrenderNoButton;
+        public Image IncomingAttackBackground => incomingAttackBackground;
+        public ColorPair IncomingAttackTextColor => incomingAttackTextColor;
+        public ColorPair SelfBlockTextColor => selfBlockTextColor;
+        public ColorPair IncomingAttackBackgroundColor => incomingAttackBackgroundColor;
+    }
+
+    /// <summary>元の色と変化する色の組</summary>
+    [System.Serializable]
+    public sealed class ColorPair
+    {
+        [SerializeField] private Color normal = Color.white;
+        [SerializeField] private Color changed = Color.gray;
+
+        public Color Get(bool isChanged) => isChanged ? changed : normal;
+        public Color Lerp(float t) => Color.Lerp(normal, changed, t);
     }
 }

@@ -26,6 +26,7 @@ namespace Game.Infrastructure.LifetimeScopes
         [SerializeField] private BGMSO bgmSO = null!;
         [SerializeField] private GameMainUIInstance gameMainUIInstance = null!;
         [SerializeField] private CharacterVisualSO characterVisuals = null!;
+        [SerializeField] private CardPlayedEffectView cardPlayedEffect = null!;
 
         
         [SerializeField] private DebugSettingsSO? debugSettings;
@@ -105,6 +106,7 @@ namespace Game.Infrastructure.LifetimeScopes
             builder.RegisterEntryPoint<GameMainHudPresenter>(Lifetime.Scoped);
             builder.Register<GameMainCommandBinder>(Lifetime.Scoped);
             builder.RegisterInstance(characterVisuals);
+            builder.RegisterComponent(cardPlayedEffect).As<ICardPlayedEffect>();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (debugSettings != null)

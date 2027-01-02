@@ -229,12 +229,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 17
+  m_fontSize: 14.1
   m_fontSizeBase: 17
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 10
+  m_fontSizeMax: 18
   m_fontStyle: 2
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -669,10 +669,10 @@ MonoBehaviour:
   illustrationImage: {fileID: 405901322840472701}
   effectCircle: {fileID: 4742775217391030618}
   effectText: {fileID: 4718259541381441936}
-  attackSprite: {fileID: 21300000, guid: 51278212fdf004f4785194bc5d6b4c49, type: 3}
-  blockSprite: {fileID: 21300000, guid: 29f2edfd26f483145976baac6fa459c2, type: 3}
-  statusSprite: {fileID: 21300000, guid: d5bfa73dcc14f1941be9b6ca2562f393, type: 3}
-  energySprite: {fileID: 21300000, guid: 86baccb42a68e04449c89b667ce8750a, type: 3}
+  attackSprite: {fileID: 21300000, guid: 20a7fe4896c60d841884bc3018892f1b, type: 3}
+  blockSprite: {fileID: 21300000, guid: 1d8a4f35de7c1b1419b4b1f75b130d34, type: 3}
+  statusSprite: {fileID: 21300000, guid: d32f283e63eade144a3b7b323cbdf995, type: 3}
+  energySprite: {fileID: 21300000, guid: 48143ecc1fde3524584cd4040ca146f5, type: 3}
   costCircle: {fileID: 697735177905187345}
   costText: {fileID: 655156928898360334}
   hoverScale: 1.4
@@ -925,7 +925,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 39.6, y: 46.7}
-  m_SizeDelta: {x: 40, y: 40}
+  m_SizeDelta: {x: 37, y: 37}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3598814175201812478
 CanvasRenderer:
@@ -955,7 +955,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 51278212fdf004f4785194bc5d6b4c49, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 20a7fe4896c60d841884bc3018892f1b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1

@@ -46,6 +46,8 @@ namespace Game.Presentation.View
 
         [Header("デフォルト設定")]
         [SerializeField] private CardVisual defaultVisual = new CardVisual();
+        [Header("全キャラ共通のカード")]
+        [SerializeField] private List<Entry> commonCards = new List<Entry>();
 
         [Header("キャラクター別カード設定")]
         [SerializeField] private List<Character> characters =
@@ -61,9 +63,13 @@ namespace Game.Presentation.View
         {
             BuildMapIfNeeded();
 
-            return _map!.TryGetValue((characterId, cardId), out var visual)
-                ? visual
-                : defaultVisual;
+            // 1. キャラ専用があれば使う
+            if (_map!.TryGetValue((characterId, cardId), out var visual))
+                return visual;
+
+            // 2. なければ全キャラ共通、3. それもなければデフォルト
+            var common = commonCards.Find(entry => entry.cardId == cardId);
+            return common != null ? common.visual : defaultVisual;
         }
 
         public Sprite? GetCardBack(string characterId)

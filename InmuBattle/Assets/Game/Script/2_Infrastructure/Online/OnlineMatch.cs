@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Security.Cryptography;
 using System.Text;
@@ -24,6 +25,10 @@ namespace Game.Infrastructure
 
         private readonly IStore<GameMainState> _store;
         private readonly ICharacterSelection _selection;
+        private readonly ICardPlayedEffect _effect;
+        private readonly Queue<Message> _queue = new Queue<Message>();
+        private readonly CancellationTokenSource _disposeCts = new CancellationTokenSource();
+        private bool _processing;
         private UniTaskCompletionSource _started;
         private WebSocket _socket;
 
@@ -36,10 +41,12 @@ namespace Game.Infrastructure
 
         public OnlineMatch(
             IStore<GameMainState> store,
-            ICharacterSelection selection)
+            ICharacterSelection selection,
+            ICardPlayedEffect effect)
         {
             _store = store;
             _selection = selection;
+            _effect = effect;
         }
 
         public async UniTask ConnectAsync(CancellationToken ct)
@@ -186,6 +193,56 @@ namespace Game.Infrastructure
             TurnDeadline = Time.realtimeSinceStartup
                 + Mathf.Max(0, message.remainingMs) / 1000f;
 
+            // 演出中に次が届くことがあるので、順番待ちにする
+            _queue.Enqueue(message);
+
+            if (!_processing)
+                ProcessQueueAsync(_disposeCts.Token).Forget();
+        }
+
+        // 届いた順に「演出 → 状態の反映」を行う
+        private async UniTaskVoid ProcessQueueAsync(CancellationToken ct)
+        {
+            _processing = true;
+
+            try
+            {
+                while (_queue.Count > 0)
+                {
+                    var message = _queue.Dequeue();
+                    await PlayEventsAsync(message, ct);
+                    Apply(message);
+                }
+            }
+            finally
+            {
+                _processing = false;
+            }
+        }
+
+        private async UniTask PlayEventsAsync(Message message, CancellationToken ct)
+        {
+            if (message.events == null) return;
+
+            foreach (var e in message.events)
+            {
+                if (e.type != "cardPlayed") continue;
+
+                try
+                {
+                    var characterId = e.mine ? MyCharacterId : OpponentCharacterId;
+                    await _effect.PlayAsync(characterId, e.card, e.mine, ct);
+                }
+                catch (Exception ex) when (!(ex is OperationCanceledException))
+                {
+                    // 演出に失敗しても、状態は反映する
+                    Debug.LogException(ex);
+                }
+            }
+        }
+
+        private void Apply(Message message)
+        {
             var result = message.result == "win"
                 ? BattleResult.PlayerWon
                 : message.result == "lose"
@@ -274,8 +331,18 @@ namespace Game.Infrastructure
 
         public void Dispose()
         {
+            _disposeCts.Cancel();
+
             if (_socket != null)
                 _ = _socket.Close();
+        }
+
+        [Serializable]
+        private class EventData
+        {
+            public string type;
+            public bool mine;
+            public int card;
         }
 
         [Serializable]
@@ -325,6 +392,8 @@ namespace Game.Infrastructure
 
             public Side you;
             public Side opponent;
+
+            public EventData[] events;
         }
     }
 }

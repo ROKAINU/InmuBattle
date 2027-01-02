@@ -70,8 +70,11 @@ namespace Game.Presentation.View
                 rect.anchoredPosition3D = startPosition + Vector3.right * (step * i);
 
                 var visual = visuals.Get(_characterId, hand[i].Definition.Id);
-                view.Set(hand[i], visual, canPlay(i), amountOf,
-                    () => CardClicked?.Invoke(index));
+                view.Set(hand[i], visual, canPlay(i), amountOf, () =>
+                {
+                    view.gameObject.SetActive(false); // 使ったら即消す
+                    CardClicked?.Invoke(index);
+                });
                 _cards.Add(view);
             }
         }
