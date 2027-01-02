@@ -20,6 +20,8 @@ namespace Game.Presentation.View
         [SerializeField] private OpponentHandView opponentHandView = null!;
 
         [SerializeField] private DeckListView deckListView = null!;
+        [SerializeField] private DiscardListView discardListView = null!;
+        [SerializeField] private ExhaustListView exhaustListView = null!;
 
         [Header("全体")]
         [SerializeField] private TMP_Text turnText = null!;
@@ -28,6 +30,7 @@ namespace Game.Presentation.View
 
         [Header("自分（手番側）")]
         [SerializeField] private TMP_Text selfHealthText = null!;
+        [SerializeField] private TMP_Text selfMaxHealthText = null!;
         [SerializeField] private TMP_Text selfEnergyText = null!;
         [SerializeField] private TMP_Text nextEnergyText = null!;
         [SerializeField] private TMP_Text incomingAttackText = null!;
@@ -35,11 +38,20 @@ namespace Game.Presentation.View
 
         [Header("相手")]
         [SerializeField] private TMP_Text enemyHealthText = null!;
+        [SerializeField] private TMP_Text enemyMaxHealthText = null!;
         [SerializeField] private TMP_Text enemyEnergyText = null!;
         [SerializeField] private TMP_Text outgoingAttackText = null!;
         [Header("ステータス")]
         [SerializeField] private TMP_Text selfStatusText = null!;
         [SerializeField] private TMP_Text enemyStatusText = null!;
+        [Header("HPバー")]
+        [SerializeField] private Image selfHealthFill = null!;
+        [SerializeField] private Image enemyHealthFill = null!;
+        [Header("エナジー")]
+        [SerializeField] private EnergyOrbView selfEnergyOrbView = null!;
+        [SerializeField] private EnergyOrbView enemyEnergyOrbView = null!;
+        [SerializeField] private TMP_Text selfBaseEnergyText = null!;
+        [SerializeField] private TMP_Text enemyBaseEnergyText = null!;
 
         public Button PauseButton => pauseButton;
         public Button ResumeButton => resumeButton;
@@ -48,6 +60,8 @@ namespace Game.Presentation.View
         public HandView HandView => handView;
         public OpponentHandView OpponentHandView => opponentHandView;
         public DeckListView DeckListView => deckListView;
+        public DiscardListView DiscardListView => discardListView;
+        public ExhaustListView ExhaustListView => exhaustListView;
         public TMP_Text TurnText => turnText;
         public TMP_Text CurrentPlayerText => currentPlayerText;
         public TMP_Text ResultText => resultText;
@@ -61,5 +75,13 @@ namespace Game.Presentation.View
         public TMP_Text OutgoingAttackText => outgoingAttackText;
         public TMP_Text SelfStatusText => selfStatusText;
         public TMP_Text EnemyStatusText => enemyStatusText;
+        public Image SelfHealthFill => selfHealthFill;
+        public Image EnemyHealthFill => enemyHealthFill;
+        public TMP_Text SelfMaxHealthText => selfMaxHealthText;
+        public TMP_Text EnemyMaxHealthText => enemyMaxHealthText;
+        public EnergyOrbView SelfEnergyOrbView => selfEnergyOrbView;
+        public EnergyOrbView EnemyEnergyOrbView => enemyEnergyOrbView;
+        public TMP_Text SelfBaseEnergyText => selfBaseEnergyText;
+        public TMP_Text EnemyBaseEnergyText => enemyBaseEnergyText;
     }
 }

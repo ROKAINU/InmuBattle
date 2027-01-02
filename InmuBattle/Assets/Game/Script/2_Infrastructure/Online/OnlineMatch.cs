@@ -19,28 +19,104 @@ namespace Game.Infrastructure
     /// </summary>
     public sealed class OnlineMatch : IGameCommandProcessor, IOnlineMatch, IDisposable
     {
-        private const string Url = "ws://localhost:5173/room/game0001";
+        private const string Server = "ws://localhost:5173";
+
+        // =====================================
+        // テスト設定
+        // =====================================
+
+        // true: 固定Roomに直接接続
+        // false: 通常のランダムマッチング
+        private const bool USE_FIXED_ROOM = true;
+
+        // テスト用固定Room番号
+        private const string TEST_ROOM_ID = "TEST0001";
 
         private readonly IStore<GameMainState> _store;
         private readonly UniTaskCompletionSource _started = new UniTaskCompletionSource();
+        private readonly ICharacterSelection _selection;
         private WebSocket _socket;
 
-        public OnlineMatch(IStore<GameMainState> store) => _store = store;
+        public bool IsFirst { get; private set; }
+        public string MyCharacterId { get; private set; }
+        public string OpponentCharacterId { get; private set; }
 
-        public UniTask ConnectAsync(CancellationToken ct)
+        public OnlineMatch(IStore<GameMainState> store, ICharacterSelection selection)
         {
-            _socket = new WebSocket(Url);
+            _store = store;
+            _selection = selection;
+        }
+
+        public async UniTask ConnectAsync(CancellationToken ct)
+        {
+            string room;
+
+            if (USE_FIXED_ROOM)
+            {
+                // 固定Roomに直接接続
+                room = TEST_ROOM_ID;
+                Debug.Log($"固定Roomに接続します: {room}");
+            }
+            else
+            {
+                // 通常のマッチング
+                room = await FindRoomAsync(ct);
+            }
+
+            // Roomに接続
+            _socket = new WebSocket(Server + "/room/" + room
+                + "?character=" + Uri.EscapeDataString(_selection.CurrentId));
+
             _socket.OnMessage += bytes => Receive(Encoding.UTF8.GetString(bytes));
-            _socket.OnError += error => Debug.LogWarning("通信エラー: " + error);
+
+            _socket.OnError += error =>
+                Debug.LogWarning("通信エラー: " + error);
+
             _socket.OnClose += code =>
             {
                 Debug.Log("切断: " + code);
-                _started.TrySetException(new InvalidOperationException("接続できません"));
+                _started.TrySetException(
+                    new InvalidOperationException("接続できません"));
             };
 
-            // Connect は切断まで戻らないので、ここでは待たない
             _ = _socket.Connect();
-            return _started.Task.AttachExternalCancellation(ct);
+
+            await _started.Task.AttachExternalCancellation(ct);
+        }
+
+        private async UniTask<string> FindRoomAsync(CancellationToken ct)
+        {
+            var found = new UniTaskCompletionSource<string>();
+            var socket = new WebSocket(Server + "/match");
+
+            socket.OnMessage += bytes =>
+            {
+                var message = JsonUtility.FromJson<Message>(
+                    Encoding.UTF8.GetString(bytes));
+
+                if (message.type == "matched")
+                    found.TrySetResult(message.room);
+            };
+
+            socket.OnError += error =>
+                Debug.LogWarning("通信エラー: " + error);
+
+            socket.OnClose += _ =>
+                found.TrySetException(
+                    new InvalidOperationException("マッチングに失敗しました"));
+
+            Debug.Log("対戦相手を探しています");
+
+            _ = socket.Connect();
+
+            try
+            {
+                return await found.Task.AttachExternalCancellation(ct);
+            }
+            finally
+            {
+                _ = socket.Close();
+            }
         }
 
         public bool CanProcess(GameCommand command)
@@ -66,6 +142,7 @@ namespace Game.Infrastructure
         private void Receive(string json)
         {
             var message = JsonUtility.FromJson<Message>(json);
+
             if (message.type != "state")
             {
                 Debug.Log("サーバー: " + json);
@@ -75,6 +152,13 @@ namespace Game.Infrastructure
             var result = message.result == "win" ? BattleResult.PlayerWon
                 : message.result == "lose" ? BattleResult.EnemyWon
                 : BattleResult.Playing;
+
+            IsFirst = message.youAreFirst;
+
+            Debug.Log($"あなたは{(IsFirst ? "先攻" : "後攻")} / {(message.yourTurn ? "自分" : "相手")}の番");
+
+            MyCharacterId = message.you.character;
+            OpponentCharacterId = message.opponent.character;
 
             var next = new GameMainState(
                 ToSide(message.you, -1000),
@@ -89,40 +173,23 @@ namespace Game.Infrastructure
 
         private static SideState ToSide(Side s, int hiddenId)
         {
-            var hand = ImmutableArray.CreateBuilder<Card>();
-            if (s.hand != null && s.hand.Length > 0)
-            {
-                foreach (var c in s.hand)
-                    hand.Add(new Card(c.iid, CardLibrary.Find(c.def)));
-            }
-            else
-            {
-                // 相手の手札は枚数だけ分かるので、仮のカードで埋める
-                hand.AddRange(Hidden(s.handCount, hiddenId));
-            }
-
             var statuses = ImmutableDictionary<StatusType, int>.Empty;
-            if (s.strength > 0) statuses = statuses.SetItem(StatusType.Strength, s.strength);
-            if (s.gainOnAttack > 0) statuses = statuses.SetItem(StatusType.GainStrengthOnBasicAttack, s.gainOnAttack);
-            if (s.giveOnAttack > 0) statuses = statuses.SetItem(StatusType.GiveStrengthOnBasicAttack, s.giveOnAttack);
 
-            var deck = ImmutableArray.CreateBuilder<Card>();
-            if (s.deck != null && s.deck.Length > 0)
-            {
-                foreach (var c in s.deck)
-                    deck.Add(new Card(c.iid, CardLibrary.Find(c.def)));
-            }
-            else
-            {
-                deck.AddRange(Hidden(s.deckCount, hiddenId - 100));
-            }
+            if (s.strength > 0)
+                statuses = statuses.SetItem(StatusType.Strength, s.strength);
+
+            if (s.gainOnAttack > 0)
+                statuses = statuses.SetItem(StatusType.GainStrengthOnBasicAttack, s.gainOnAttack);
+
+            if (s.giveOnAttack > 0)
+                statuses = statuses.SetItem(StatusType.GiveStrengthOnBasicAttack, s.giveOnAttack);
 
             return new SideState(
                 new Health(s.hp),
-                deck.ToImmutable(),
-                hand.ToImmutable(),
-                Hidden(s.discardCount, hiddenId - 300),
-                Hidden(s.exhaustCount, hiddenId - 500),
+                Cards(s.deck, s.deckCount, hiddenId - 100),
+                Cards(s.hand, s.handCount, hiddenId),
+                Cards(s.discard, s.discardCount, hiddenId - 300),
+                Cards(s.exhaust, s.exhaustCount, hiddenId - 500),
                 new Energy(s.energy),
                 s.pendingEnergy,
                 true,
@@ -131,37 +198,57 @@ namespace Game.Infrastructure
                 statuses);
         }
 
-        // 中身を知らないカード。枚数表示にだけ使う
+        private static ImmutableArray<Card> Cards(CardData[] known, int count, int hiddenId)
+        {
+            if (known == null || known.Length == 0)
+                return Hidden(count, hiddenId);
+
+            var cards = ImmutableArray.CreateBuilder<Card>();
+
+            foreach (var c in known)
+                cards.Add(new Card(c.iid, CardLibrary.Find(c.def)));
+
+            return cards.ToImmutable();
+        }
+
         private static ImmutableArray<Card> Hidden(int count, int firstId)
         {
             var cards = ImmutableArray.CreateBuilder<Card>();
+
             for (var i = 0; i < count; i++)
                 cards.Add(new Card(firstId - i, CardLibrary.Strike));
+
             return cards.ToImmutable();
         }
 
         public void Dispose()
         {
-            if (_socket != null) _ = _socket.Close();
+            if (_socket != null)
+                _ = _socket.Close();
         }
 
-        [Serializable] private class CardData { public int iid; public int def; }
+        [Serializable]
+        private class CardData
+        {
+            public int iid;
+            public int def;
+        }
 
         [Serializable]
         private class Side
         {
             public int hp, energy, attacked, blocked, strength, gainOnAttack, giveOnAttack, pendingEnergy;
             public int handCount, deckCount, discardCount, exhaustCount;
-            public CardData[] hand;
-            public CardData[] deck;
+            public CardData[] hand, deck, discard, exhaust;
+            public string character;
         }
 
         [Serializable]
         private class Message
         {
-            public string type, result;
+            public string type, result, room;
             public int turn;
-            public bool yourTurn;
+            public bool yourTurn, youAreFirst;
             public Side you, opponent;
         }
     }

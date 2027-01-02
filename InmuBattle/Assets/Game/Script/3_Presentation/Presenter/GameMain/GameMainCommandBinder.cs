@@ -47,7 +47,7 @@ namespace Game.Presentation
             _onPauseClicked = () => _commandQueue.Enqueue(new GameCommand.PauseCommand());
             _onResumeClicked = () => _commandQueue.Enqueue(new GameCommand.ResumeCommand());
             _onEndTurnClicked = () => _commandQueue.Enqueue(
-                new GameCommand.EndTurnCommand(_settings.ViewerOf(_gameMainStore.CurrentState)));
+                new GameCommand.EndTurnCommand(TurnOwner.Player));
 
             if (_uiInstance.PauseButton != null)
                 _uiInstance.PauseButton.onClick.AddListener(_onPauseClicked);
@@ -81,13 +81,13 @@ namespace Game.Presentation
         private void OnCardClicked(int handIndex)
         {
             var state = _gameMainStore.CurrentState;
-            var owner = _settings.ViewerOf(state);
-            var hand = owner == TurnOwner.Player ? state.Player.Hand : state.Enemy.Hand;
+            if (state.ActiveTurn != TurnOwner.Player) return;
 
+            var hand = state.Player.Hand;
             if (handIndex < 0 || handIndex >= hand.Length) return;
 
             _commandQueue.Enqueue(new GameCommand.PlayCardCommand(
-                owner, hand[handIndex].InstanceId));
+                TurnOwner.Player, hand[handIndex].InstanceId));
         }
     }
 }

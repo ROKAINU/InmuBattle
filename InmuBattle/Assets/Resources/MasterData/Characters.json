@@ -9,7 +9,8 @@
           "card": 6,
           "count": 1
         }
-      ]
+      ],
+      "order": 1
     },
     {
       "id": "Drawer",
@@ -20,7 +21,8 @@
           "card": 4,
           "count": 3
         }
-      ]
+      ],
+      "order": 2
     }
   ],
   "skills": [

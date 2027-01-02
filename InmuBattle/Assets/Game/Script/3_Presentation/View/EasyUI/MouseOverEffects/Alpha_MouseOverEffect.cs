@@ -17,6 +17,11 @@ namespace Game.Presentation.View
             SetBaseAlpha(baseAlpha);
         }
 
+        private void OnDisable()
+        {
+            SetBaseAlpha(baseAlpha);
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
             SetBaseAlpha(targetAlpha);

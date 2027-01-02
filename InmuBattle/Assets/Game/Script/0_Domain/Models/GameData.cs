@@ -8,6 +8,7 @@ namespace Game.Domain
     {
         public static GameData Current { get; set; }
 
+        public string defaultCharacter;
         public RulesData rules;
         public CardData[] cards;
         public CardCountData[] basicDeck;
@@ -26,7 +27,7 @@ namespace Game.Domain
         public EffectData[] effects;
     }
     [Serializable] public class CardCountData { public int card, count; }
-    [Serializable] public class CharacterData { public string id, name, skill; public CardCountData[] cards; }
+    [Serializable] public class CharacterData { public int order; public string id, name, skill; public CardCountData[] cards; }
     [Serializable] public class StatusGrantData { public string target, status; public int stacks; }
     [Serializable] public class AddCardData { public string target; public int card, count; }
     [Serializable] public class SkillData { public string id; public StatusGrantData[] statuses; public AddCardData[] addCards; }

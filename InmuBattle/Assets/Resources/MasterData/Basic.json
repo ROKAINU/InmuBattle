@@ -1,4 +1,5 @@
 {
+  "defaultCharacter": "Power",
   "rules": {
     "startHp": 50,
     "firstEnergy": 2,
@@ -18,11 +19,7 @@
     },
     {
       "card": 3,
-      "count": 5
+      "count": 4
     }
-  ],
-  "match": {
-    "first": "Power",
-    "second": "Drawer"
-  }
+  ]
 }

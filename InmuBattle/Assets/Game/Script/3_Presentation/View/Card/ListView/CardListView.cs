@@ -8,32 +8,31 @@ using Game.Domain;
 
 namespace Game.Presentation.View
 {
-    /// <summary>山札の中身を種類ごとの枚数で表示する（順番は見せない）</summary>
-    public sealed class DeckListView : MonoBehaviour
+    /// <summary>カード一覧ウィンドウの共通処理</summary>
+    public abstract class CardListView : MonoBehaviour
     {
         [SerializeField] private Button openButton = null!;
         [SerializeField] private Button closeButton = null!;
         [SerializeField] private GameObject window = null!;
         [SerializeField] private TMP_Text listText = null!;
 
-        private void Awake()
+        protected virtual void Awake()
         {
             openButton.onClick.AddListener(() => window.SetActive(true));
             closeButton.onClick.AddListener(() => window.SetActive(false));
             window.SetActive(false);
         }
 
-        public void SetDeck(ImmutableArray<Card> deck)
+        protected void ShowList(string title, ImmutableArray<Card> cards)
         {
-            // 種類でまとめてID順に並べるので、引く順番は分からない
-            var lines = deck
+            var lines = cards
                 .GroupBy(card => card.Definition.Id)
                 .OrderBy(group => group.Key)
                 .Select(group => $"{group.First().Definition.Name} ×{group.Count()}");
 
-            listText.text = deck.IsEmpty
-                ? "山札はありません"
-                : $"残り {deck.Length}枚\n" + string.Join("\n", lines);
+            listText.text = cards.IsEmpty
+                ? $"{title}はありません"
+                : $"{title} {cards.Length}枚\n" + string.Join("\n", lines);
         }
     }
 }

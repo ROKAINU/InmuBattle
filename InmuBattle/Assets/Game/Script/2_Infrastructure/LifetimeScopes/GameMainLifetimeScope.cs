@@ -59,6 +59,7 @@ namespace Game.Infrastructure.LifetimeScopes
             builder.Register<AsyncCommandQueue<GameCommand>, AsyncCommandQueue<GameCommand>>(Lifetime.Scoped);
             builder.Register<ICommandHandler<GameCommand>, GameCommandHandler>(Lifetime.Scoped);
             builder.Register<BattleCommandProcessor>(Lifetime.Scoped);
+            builder.Register<CharacterSelection>(Lifetime.Scoped).As<ICharacterSelection>();
             builder.Register<OnlineMatch>(Lifetime.Scoped)
                 .As<IOnlineMatch>()
                 .AsSelf();

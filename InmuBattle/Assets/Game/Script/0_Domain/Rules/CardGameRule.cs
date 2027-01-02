@@ -8,6 +8,7 @@ namespace Game.Domain
         public static int EnergyPerTurn => GameData.Current.rules.energyPerTurn;
         public static int CardsDrawnPerTurn => GameData.Current.rules.drawPerTurn;
         public static int MaxHandSize => GameData.Current.rules.maxHand;
+        public static int MaxHealth => GameData.Current.rules.startHp;
 
         public static bool CanDraw(GameMainState state, TurnOwner owner)
         {
@@ -16,7 +17,7 @@ namespace Game.Domain
                 return false;
 
             var side = GetSide(state, owner);
-            
+
             return side.Hand.Length < MaxHandSize
                 && (!side.Deck.IsEmpty || !side.DiscardPile.IsEmpty);
         }
@@ -35,7 +36,11 @@ namespace Game.Domain
         }
 
         // 山札をセットした後、戦闘開始時に一度だけ呼び出す。
-        public static GameMainState StartBattle(GameMainState state, SkillType playerSkill, SkillType enemySkill, Random random)
+        public static GameMainState StartBattle(
+            GameMainState state,
+            SkillType playerSkill,
+            SkillType enemySkill,
+            Random random)
         {
             if (random == null)
                 throw new ArgumentNullException(nameof(random));
@@ -45,19 +50,19 @@ namespace Game.Domain
 
             // Playerが先攻で2、Enemyが後攻で3。
             state = state.With(
-            player: state.Player.With(
-                health: new Health(GameData.Current.rules.startHp),
-                deck: Shuffle(state.Player.Deck, random),
-                energy: new Energy(GameData.Current.rules.firstEnergy),
-                pendingEnergyGain: 0,
-                hasStartedTurn: true),
-            enemy: state.Enemy.With(
-                health: new Health(GameData.Current.rules.startHp),
-                deck: Shuffle(state.Enemy.Deck, random),
-                energy: new Energy(GameData.Current.rules.secondEnergy),
-                pendingEnergyGain: 0,
-                hasStartedTurn: false),
-            activeTurn: TurnOwner.Player);
+                player: state.Player.With(
+                    health: new Health(GameData.Current.rules.startHp),
+                    deck: Shuffle(state.Player.Deck, random),
+                    energy: new Energy(GameData.Current.rules.firstEnergy),
+                    pendingEnergyGain: 0,
+                    hasStartedTurn: true),
+                enemy: state.Enemy.With(
+                    health: new Health(GameData.Current.rules.startHp),
+                    deck: Shuffle(state.Enemy.Deck, random),
+                    energy: new Energy(GameData.Current.rules.secondEnergy),
+                    pendingEnergyGain: 0,
+                    hasStartedTurn: false),
+                activeTurn: TurnOwner.Player);
 
             state = SkillCatalog.Activate(state, TurnOwner.Player, playerSkill, random);
             state = SkillCatalog.Activate(state, TurnOwner.Enemy, enemySkill, random);
@@ -136,7 +141,7 @@ namespace Game.Domain
             state = ApplyEndTurnHandDamage(state, endingOwner);
             if (state.Result != BattleResult.Playing)
                 return state;
-            
+
             var endingSide = GetSide(state, endingOwner);
             var damage = Math.Max(0, endingSide.Attacked - endingSide.Blocked);
 
@@ -170,9 +175,44 @@ namespace Game.Domain
                 energy: new Energy(startingEnergy),
                 pendingEnergyGain: 0,
                 hasStartedTurn: true));
+
             state = state.With(activeTurn: nextOwner, turnNumber: turnNumber);
 
             return DrawCards(state, nextOwner, CardsDrawnPerTurn, random);
+        }
+
+        // 手札に表示する、ステータス反映後の効果量
+        public static int PreviewAmount(
+            GameMainState state, TurnOwner source, CardEffect effect)
+        {
+            var self = GetSide(state, source);
+            var opponent = GetSide(state, GetOpponent(source));
+
+            switch (effect.Type)
+            {
+                case CardEffectType.QueueAttack:
+                    var target = effect.Target == CardTarget.Self
+                        ? self
+                        : opponent;
+
+                    var attack = StatusCatalog.ModifyAttack(self, effect.Amount);
+
+                    return Math.Max(
+                        0,
+                        StatusCatalog.ModifyDamageTaken(target, attack));
+
+                case CardEffectType.GainBlock:
+                    var receiver = effect.Target == CardTarget.Opponent
+                        ? opponent
+                        : self;
+
+                    return Math.Max(
+                        0,
+                        StatusCatalog.ModifyBlock(receiver, effect.Amount));
+
+                default:
+                    return effect.Amount;
+            }
         }
 
         public static SideState ApplyDamage(SideState side, int damage)
@@ -301,14 +341,17 @@ namespace Game.Domain
                     // 使った側 → 受ける側 の順にステータスを適用
                     var attack = StatusCatalog.ModifyAttack(
                         GetSide(state, source), effect.Amount);
+
                     var damage = Math.Max(
                         0, StatusCatalog.ModifyDamageTaken(side, attack));
+
                     side = side.With(attacked: checked(side.Attacked + damage));
                     break;
 
                 case CardEffectType.GainBlock:
                     var block = Math.Max(
                         0, StatusCatalog.ModifyBlock(side, effect.Amount));
+
                     side = side.With(blocked: checked(side.Blocked + block));
                     break;
 
@@ -326,7 +369,7 @@ namespace Game.Domain
 
                 default:
                     throw new ArgumentOutOfRangeException(
-                        nameof(effect), effect.Type, "Unknown card effect type.");
+                        nameof(effect), effect.Type, "Unknown effect type.");
             }
 
             return SetSide(state, target, side);
