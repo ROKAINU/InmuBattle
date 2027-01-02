@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
@@ -21,20 +22,9 @@ namespace Game.Infrastructure
     {
         private const string Server = "ws://localhost:5173";
 
-        // =====================================
-        // テスト設定
-        // =====================================
-
-        // true: 固定Roomに直接接続
-        // false: 通常のランダムマッチング
-        private const bool USE_FIXED_ROOM = true;
-
-        // テスト用固定Room番号
-        private const string TEST_ROOM_ID = "TEST0001";
-
         private readonly IStore<GameMainState> _store;
-        private readonly UniTaskCompletionSource _started = new UniTaskCompletionSource();
         private readonly ICharacterSelection _selection;
+        private UniTaskCompletionSource _started;
         private WebSocket _socket;
 
         public bool IsFirst { get; private set; }
@@ -54,21 +44,36 @@ namespace Game.Infrastructure
 
         public async UniTask ConnectAsync(CancellationToken ct)
         {
-            string room;
+            var passphrase = MatchPassphrase.Value;
 
-            if (USE_FIXED_ROOM)
-            {
-                // 固定Roomに直接接続
-                room = TEST_ROOM_ID;
-                Debug.Log($"固定Roomに接続します: {room}");
-            }
-            else
-            {
-                // 通常のマッチング
-                room = await FindRoomAsync(ct);
-            }
+            // 空欄ならランダムマッチ
+            var room = passphrase.Length == 0
+                ? await FindRoomAsync(ct)
+                : ToRoomId(passphrase);
 
-            // Roomに接続
+            await JoinAsync(room, ct);
+        }
+
+        private static string ToRoomId(string passphrase)
+        {
+            // 大文字と小文字は区別しない
+            var normalized = passphrase.ToUpperInvariant();
+
+            // サーバーは4～12文字の英数字をそのまま部屋番号にできる
+            if (normalized.Length >= 4 && normalized.Length <= 12)
+                return normalized;
+
+            // それ以外の長さは12文字に変換する
+            using var sha = SHA256.Create();
+            var hash = sha.ComputeHash(Encoding.UTF8.GetBytes(normalized));
+
+            return BitConverter.ToString(hash, 0, 6).Replace("-", "");
+        }
+
+        private async UniTask JoinAsync(string room, CancellationToken ct)
+        {
+            _started = new UniTaskCompletionSource();
+
             _socket = new WebSocket(
                 Server + "/room/" + room
                 + "?character=" + Uri.EscapeDataString(_selection.CurrentId));
@@ -136,8 +141,6 @@ namespace Game.Infrastructure
             GameCommand command,
             CancellationToken token)
         {
-            Debug.Log($"降参2: {command.GetType().Name} / 接続={_socket?.State}");
-
             string json = null;
 
             if (command is GameCommand.PlayCardCommand play
