@@ -18,26 +18,33 @@ namespace Game.Presentation
     public sealed class GameMainHudPresenter : ITickable
     {
         private static readonly Color FullHpColor = Color.white;
-        private static readonly Color LowHpColor = new Color32(0x86, 0, 0, 255);
+        private static readonly Color LowHpColor =
+            new Color32(0x86, 0, 0, 255);
 
         private readonly IStore<GameMainState> _store;
         private readonly GameMainUIInstance _ui;
         private readonly IOnlineMatch _match;
+        private readonly CharacterVisualSO _resource;
 
         private GameMainState? _shown;
 
         public GameMainHudPresenter(
             IStore<GameMainState> store,
             GameMainUIInstance ui,
-            IOnlineMatch match)
+            IOnlineMatch match,
+            CharacterVisualSO resource)
         {
             _store = store;
             _ui = ui;
             _match = match;
+            _resource = resource;
         }
 
         public void Tick()
         {
+            var remaining = Mathf.Max(0f, _match.TurnDeadline - Time.realtimeSinceStartup);
+            _ui.TimeText.text = $"{Mathf.CeilToInt(remaining)}";
+
             var state = _store.CurrentState;
 
             // 状態はイミュータブルなので、同じインスタンスなら描き直さない。
@@ -46,8 +53,10 @@ namespace Game.Presentation
 
             var self = state.Player;
             var enemy = state.Enemy;
+
             var isMyTurn = state.ActiveTurn == TurnOwner.Player;
-            var canOperate = isMyTurn && state.Result == BattleResult.Playing;
+            var canOperate =
+                isMyTurn && state.Result == BattleResult.Playing;
 
             _ui.TurnText.text = $"Turn {state.TurnNumber}";
 
@@ -55,20 +64,20 @@ namespace Game.Presentation
             var activeSide = isMyTurn ? self : enemy;
             var waitingSide = isMyTurn ? enemy : self;
 
-            // 追加エナジー：現在行動している側が、このターンに溜めた量。
-            _ui.NextEnergyText.text = $"{activeSide.PendingEnergyGain}";
+            // 追加エナジー。
+            _ui.NextEnergyText.text =
+                $"{activeSide.PendingEnergyGain}";
 
             // 攻撃表示。
-            // 与えるダメージ：手番側が積んだ攻撃。
-            _ui.OutgoingAttackText.text = $"{waitingSide.Attacked}";
+            _ui.OutgoingAttackText.text =
+                $"{waitingSide.Attacked}";
 
-            // 攻撃予告：手番側が受ける予定のダメージ。
             _ui.IncomingAttackText.text =
                 $"{Math.Max(0, activeSide.Attacked - activeSide.Blocked)}";
 
             _ui.SelfBlockText.text = $"{activeSide.Blocked}";
 
-            // 自分。
+            // 自分のステータス。
             _ui.SelfHealthText.text = $"{self.Health.Value}";
             _ui.SelfMaxHealthText.text = $"{CardGameRule.MaxHealth}";
             SetHealthBar(_ui.SelfHealthFill, self.Health.Value);
@@ -80,7 +89,7 @@ namespace Game.Presentation
                 _ui.SelfBaseEnergyText,
                 _ui.SelfEnergyOrbView);
 
-            // 相手。
+            // 相手のステータス。
             _ui.EnemyHealthText.text = $"{enemy.Health.Value}";
             _ui.EnemyMaxHealthText.text = $"{CardGameRule.MaxHealth}";
             SetHealthBar(_ui.EnemyHealthFill, enemy.Health.Value);
@@ -92,9 +101,28 @@ namespace Game.Presentation
                 _ui.EnemyBaseEnergyText,
                 _ui.EnemyEnergyOrbView);
 
-            // ステータス。
+            // ステータス効果。
             _ui.SelfStatusText.text = FormatStatuses(self);
             _ui.EnemyStatusText.text = FormatStatuses(enemy);
+
+            // 背景と立ち絵。
+            var myVisual = _resource.Get(_match.MyCharacterId);
+            var opponentVisual = _resource.Get(
+                _match.OpponentCharacterId);
+
+            // 背景は手番側のキャラクターに切り替える。
+            var activeVisual = isMyTurn
+                ? myVisual
+                : opponentVisual;
+
+            SetSprite(
+                _ui.BackgroundImage,
+                activeVisual?.background);
+
+            // 立ち絵も手番側のキャラクターに切り替える。
+            SetSprite(
+                _ui.SelfPortraitImage,
+                activeVisual?.portrait);
 
             // ターン終了ボタン。
             _ui.EndTurnButton.interactable = canOperate;
@@ -104,19 +132,25 @@ namespace Game.Presentation
             scale.y = isMyTurn ? 1f : -1f;
             buttonTransform.localScale = scale;
 
-            // 手札。
+            // 自分の手札。
             _ui.HandView.SetCharacter(_match.MyCharacterId);
 
             _ui.HandView.Show(
                 self.Hand,
                 i => canOperate &&
-                     CardGameRule.CanPlayCard(state, TurnOwner.Player, i),
+                     CardGameRule.CanPlayCard(
+                         state,
+                         TurnOwner.Player,
+                         i),
                 effect => CardGameRule.PreviewAmount(
                     state,
                     TurnOwner.Player,
                     effect));
 
-            _ui.OpponentHandView.SetCharacter(_match.OpponentCharacterId);
+            // 相手の手札。
+            _ui.OpponentHandView.SetCharacter(
+                _match.OpponentCharacterId);
+
             _ui.OpponentHandView.Show(enemy.Hand.Length);
 
             // 山札・捨て札・排気札。
@@ -124,16 +158,32 @@ namespace Game.Presentation
             _ui.DiscardListView.SetDiscard(self.DiscardPile);
             _ui.ExhaustListView.SetExhaust(self.ExhaustPile);
 
-            // 勝敗。
-            var isFinished = state.Result != BattleResult.Playing;
-            _ui.ResultText.gameObject.SetActive(isFinished);
+            // 勝敗表示。
+            var isFinished =
+                state.Result != BattleResult.Playing;
 
             if (isFinished)
             {
-                _ui.ResultText.text = state.Result == BattleResult.PlayerWon
-                    ? "あなたの勝ち"
-                    : "あなたの負け";
+                var resultSprite =
+                    state.Result == BattleResult.PlayerWon
+                        ? _ui.WinSprite
+                        : _ui.LoseSprite;
+
+                _ui.ResultImage.gameObject.SetActive(true);
+                SetSprite(_ui.ResultImage, resultSprite);
             }
+            else
+            {
+                _ui.ResultImage.gameObject.SetActive(false);
+            }
+        }
+
+        private static void SetSprite(
+            Image image,
+            Sprite? sprite)
+        {
+            image.sprite = sprite;
+            image.enabled = sprite != null;
         }
 
         private static void SetEnergy(
@@ -147,7 +197,8 @@ namespace Game.Presentation
                 ? side.Energy.Value
                 : side.PendingEnergyGain;
 
-            // 後攻の最初のターンだけは、+2ではなく初期エナジー(3)。
+            // 後攻の最初のターンだけは、
+            // +2ではなく初期エナジー(3)。
             var next = side.HasStartedTurn
                 ? CardGameRule.EnergyPerTurn
                 : side.Energy.Value;
@@ -156,13 +207,19 @@ namespace Game.Presentation
             baseText.text = $"+{next}";
             baseText.gameObject.SetActive(!isActive);
 
-            // 行動中は現在のエナジー、待機中は次のターンの合計。
-            orbs.Show(isActive ? amount : amount + next, isActive);
+            // 行動中は現在のエナジー、
+            // 待機中は次のターンの合計。
+            orbs.Show(
+                isActive ? amount : amount + next,
+                isActive);
         }
 
-        private static void SetHealthBar(Image fill, int health)
+        private static void SetHealthBar(
+            Image fill,
+            int health)
         {
-            var ratio = (float)health / CardGameRule.MaxHealth;
+            var ratio =
+                (float)health / CardGameRule.MaxHealth;
 
             var t = Mathf.SmoothStep(
                 0f,
@@ -170,13 +227,18 @@ namespace Game.Presentation
                 Mathf.InverseLerp(0.6f, 0.1f, ratio));
 
             fill.fillAmount = ratio;
-            fill.color = Color.Lerp(FullHpColor, LowHpColor, t);
+            fill.color = Color.Lerp(
+                FullHpColor,
+                LowHpColor,
+                t);
         }
 
         private static string FormatStatuses(SideState side)
-            => string.Join("\n", side.Statuses
-                .Where(p => p.Value != 0)
-                .OrderBy(p => p.Key)
-                .Select(p => $"{p.Key} {p.Value}"));
+            => string.Join(
+                "\n",
+                side.Statuses
+                    .Where(p => p.Value != 0)
+                    .OrderBy(p => p.Key)
+                    .Select(p => $"{p.Key} {p.Value}"));
     }
 }

@@ -26,7 +26,12 @@ namespace Game.Presentation.View
         [Header("全体")]
         [SerializeField] private TMP_Text turnText = null!;
         [SerializeField] private TMP_Text currentPlayerText = null!;
-        [SerializeField] private TMP_Text resultText = null!;
+        [SerializeField] private TMP_Text timeText = null!;
+        
+        [Header("勝敗表示")]
+        [SerializeField] private Image resultImage = null!;
+        [SerializeField] private Sprite winSprite = null!;
+        [SerializeField] private Sprite loseSprite = null!;
 
         [Header("自分（手番側）")]
         [SerializeField] private TMP_Text selfHealthText = null!;
@@ -52,6 +57,18 @@ namespace Game.Presentation.View
         [SerializeField] private EnergyOrbView enemyEnergyOrbView = null!;
         [SerializeField] private TMP_Text selfBaseEnergyText = null!;
         [SerializeField] private TMP_Text enemyBaseEnergyText = null!;
+        [Header("キャラ")]
+        [SerializeField] private Image backgroundImage = null!;
+        [SerializeField] private Image selfPortraitImage = null!;
+        //[SerializeField] private Image enemyPortraitImage = null!;
+        [Header("待機画面")]
+        [SerializeField] private GameObject waitingPanel = null!;
+
+        [Header("降参")]
+        [SerializeField] private Button surrenderButton = null!;
+        [SerializeField] private GameObject surrenderWindow = null!;
+        [SerializeField] private Button surrenderYesButton = null!;
+        [SerializeField] private Button surrenderNoButton = null!;
 
         public Button PauseButton => pauseButton;
         public Button ResumeButton => resumeButton;
@@ -64,8 +81,10 @@ namespace Game.Presentation.View
         public ExhaustListView ExhaustListView => exhaustListView;
         public TMP_Text TurnText => turnText;
         public TMP_Text CurrentPlayerText => currentPlayerText;
-        public TMP_Text ResultText => resultText;
-        public TMP_Text SelfHealthText => selfHealthText;
+        public TMP_Text TimeText => timeText;
+        public Image ResultImage => resultImage;
+        public Sprite WinSprite => winSprite;
+        public Sprite LoseSprite => loseSprite;        public TMP_Text SelfHealthText => selfHealthText;
         public TMP_Text SelfEnergyText => selfEnergyText;
         public TMP_Text NextEnergyText => nextEnergyText;
         public TMP_Text IncomingAttackText => incomingAttackText;
@@ -83,5 +102,13 @@ namespace Game.Presentation.View
         public EnergyOrbView EnemyEnergyOrbView => enemyEnergyOrbView;
         public TMP_Text SelfBaseEnergyText => selfBaseEnergyText;
         public TMP_Text EnemyBaseEnergyText => enemyBaseEnergyText;
+        public Image BackgroundImage => backgroundImage;
+        public Image SelfPortraitImage => selfPortraitImage;
+        //public Image EnemyPortraitImage => enemyPortraitImage;
+        public GameObject WaitingPanel => waitingPanel;
+        public Button SurrenderButton => surrenderButton;
+        public GameObject SurrenderWindow => surrenderWindow;
+        public Button SurrenderYesButton => surrenderYesButton;
+        public Button SurrenderNoButton => surrenderNoButton;
     }
 }

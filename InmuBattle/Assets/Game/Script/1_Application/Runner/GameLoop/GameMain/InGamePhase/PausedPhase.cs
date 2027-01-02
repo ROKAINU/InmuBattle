@@ -45,6 +45,10 @@ namespace Game.Application.Runner
                 switch (cmd)
                 {
                     case GameCommand.ResumeCommand:
+                        _onRequestStateChange?.Invoke(GameState.State.Playing);
+                        await _gamePausePublisher.PublishAsync(
+                            new GamePauseMessage(isPausing: false), ct);
+                        return null;
                     case GameCommand.PauseCommand:
                         _onRequestStateChange?.Invoke(GameState.State.Playing);
                         await _gamePausePublisher.PublishAsync(new GamePauseMessage(isPausing: false), ct);

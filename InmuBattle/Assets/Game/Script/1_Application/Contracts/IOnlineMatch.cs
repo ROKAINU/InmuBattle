@@ -7,6 +7,7 @@ namespace Game.Application.Contracts
     {
         string MyCharacterId { get; }
         string OpponentCharacterId { get; }
+        float TurnDeadline { get; }
 
         /// <summary>接続して、対戦の最初の状態が届くまで待つ</summary>
         UniTask ConnectAsync(CancellationToken ct);

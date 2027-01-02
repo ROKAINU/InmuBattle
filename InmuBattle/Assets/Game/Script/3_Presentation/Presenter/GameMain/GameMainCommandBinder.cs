@@ -1,4 +1,5 @@
 #nullable enable
+using UnityEngine;
 using UnityEngine.Events;
 using Game.Domain;
 using Game.Infrastructure;
@@ -57,6 +58,11 @@ namespace Game.Presentation
                 _uiInstance.EndTurnButton.onClick.AddListener(_onEndTurnClicked);
             if (_uiInstance.HandView != null)
                 _uiInstance.HandView.CardClicked += OnCardClicked;
+
+            _uiInstance.SurrenderWindow.SetActive(false);
+            _uiInstance.SurrenderButton.onClick.AddListener(OpenSurrender);
+            _uiInstance.SurrenderNoButton.onClick.AddListener(CloseSurrender);
+            _uiInstance.SurrenderYesButton.onClick.AddListener(Surrender);
         }
 
         public void Unbind()
@@ -76,6 +82,10 @@ namespace Game.Presentation
             _onPauseClicked = null;
             _onResumeClicked = null;
             _onEndTurnClicked = null;
+
+            _uiInstance.SurrenderButton.onClick.RemoveListener(OpenSurrender);
+            _uiInstance.SurrenderNoButton.onClick.RemoveListener(CloseSurrender);
+            _uiInstance.SurrenderYesButton.onClick.RemoveListener(Surrender);
         }
 
         private void OnCardClicked(int handIndex)
@@ -88,6 +98,17 @@ namespace Game.Presentation
 
             _commandQueue.Enqueue(new GameCommand.PlayCardCommand(
                 TurnOwner.Player, hand[handIndex].InstanceId));
+        }
+
+        private void OpenSurrender() => _uiInstance.SurrenderWindow.SetActive(true);
+        private void CloseSurrender() => _uiInstance.SurrenderWindow.SetActive(false);
+
+        private void Surrender()
+        {
+            Debug.Log("降参1: Yesが押された");
+            CloseSurrender();
+            _commandQueue.Enqueue(new GameCommand.ResumeCommand());
+            _commandQueue.Enqueue(new GameCommand.SurrenderCommand());
         }
     }
 }

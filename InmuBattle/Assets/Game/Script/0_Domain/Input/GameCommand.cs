@@ -11,6 +11,9 @@ namespace Game.Domain
         /// <summary>ゲーム一時停止</summary>
         public sealed class PauseCommand : GameCommand {}
 
+        /// <summary>降参</summary>
+        public sealed class SurrenderCommand : GameCommand {}
+
         /// <summary>カード使用</summary>
         public sealed class PlayCardCommand : GameCommand
         {

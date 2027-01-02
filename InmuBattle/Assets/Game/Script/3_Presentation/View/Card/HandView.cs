@@ -23,6 +23,9 @@ namespace Game.Presentation.View
 
         [SerializeField] private float spacing = 100f;
 
+        [Tooltip("1枚目から最後のカードまでの最大幅")]
+        [SerializeField] private float maxWidth = 300f;
+
         private readonly List<CardView> _cards = new List<CardView>();
 
         private string _characterId = "Power";
@@ -43,42 +46,32 @@ namespace Game.Presentation.View
         /// <summary>
         /// 手札を表示する。
         /// </summary>
-        public void Show(
-            ImmutableArray<Card> hand,
-            Func<int, bool> canPlay,
+        public void Show(ImmutableArray<Card> hand, Func<int, bool> canPlay,
             Func<CardEffect, int> amountOf)
         {
-            // 既存のカードを削除する。
             foreach (var view in _cards)
-            {
                 Destroy(view.gameObject);
-            }
-
             _cards.Clear();
 
-            // 手札のカードを生成する。
+            // カード1枚の横幅
+            var prefabRect = (RectTransform)cardPrefab.transform;
+            var cardWidth = prefabRect.rect.width * prefabRect.localScale.x;
+
+            // 「最後のカードの右端」まで maxWidth に収まる間隔にする
+            var step = hand.Length > 1
+                ? Mathf.Min(spacing, Mathf.Max(0f, maxWidth - cardWidth) / (hand.Length - 1))
+                : spacing;
+
             for (var i = 0; i < hand.Length; i++)
             {
                 var index = i;
-
                 var view = Instantiate(cardPrefab, transform);
-
                 var rect = (RectTransform)view.transform;
-                rect.anchoredPosition3D =
-                    startPosition + Vector3.right * (spacing * i);
+                rect.anchoredPosition3D = startPosition + Vector3.right * (step * i);
 
-                // キャラクターIDとカードIDから見た目を取得する。
-                var visual = visuals.Get(
-                    _characterId,
-                    hand[i].Definition.Id);
-
-                view.Set(
-                    hand[i],
-                    visual,
-                    canPlay(i),
-                    amountOf,
+                var visual = visuals.Get(_characterId, hand[i].Definition.Id);
+                view.Set(hand[i], visual, canPlay(i), amountOf,
                     () => CardClicked?.Invoke(index));
-
                 _cards.Add(view);
             }
         }

@@ -41,7 +41,12 @@ namespace Game.Infrastructure
         public string MyCharacterId { get; private set; }
         public string OpponentCharacterId { get; private set; }
 
-        public OnlineMatch(IStore<GameMainState> store, ICharacterSelection selection)
+        // サーバーから受け取ったターン終了時刻
+        public float TurnDeadline { get; private set; }
+
+        public OnlineMatch(
+            IStore<GameMainState> store,
+            ICharacterSelection selection)
         {
             _store = store;
             _selection = selection;
@@ -64,10 +69,12 @@ namespace Game.Infrastructure
             }
 
             // Roomに接続
-            _socket = new WebSocket(Server + "/room/" + room
+            _socket = new WebSocket(
+                Server + "/room/" + room
                 + "?character=" + Uri.EscapeDataString(_selection.CurrentId));
 
-            _socket.OnMessage += bytes => Receive(Encoding.UTF8.GetString(bytes));
+            _socket.OnMessage += bytes =>
+                Receive(Encoding.UTF8.GetString(bytes));
 
             _socket.OnError += error =>
                 Debug.LogWarning("通信エラー: " + error);
@@ -75,6 +82,7 @@ namespace Game.Infrastructure
             _socket.OnClose += code =>
             {
                 Debug.Log("切断: " + code);
+
                 _started.TrySetException(
                     new InvalidOperationException("接続できません"));
             };
@@ -121,21 +129,43 @@ namespace Game.Infrastructure
 
         public bool CanProcess(GameCommand command)
             => command is GameCommand.PlayCardCommand
-                || command is GameCommand.EndTurnCommand;
+                || command is GameCommand.EndTurnCommand
+                || command is GameCommand.SurrenderCommand;
 
-        public async UniTask<CommandResult> ProcessAsync(GameCommand command, CancellationToken token)
+        public async UniTask<CommandResult> ProcessAsync(
+            GameCommand command,
+            CancellationToken token)
         {
+            Debug.Log($"降参2: {command.GetType().Name} / 接続={_socket?.State}");
+
             string json = null;
 
-            if (command is GameCommand.PlayCardCommand play && play.Owner == TurnOwner.Player)
+            if (command is GameCommand.PlayCardCommand play
+                && play.Owner == TurnOwner.Player)
+            {
                 json = "{\"type\":\"play\",\"id\":" + play.CardInstanceId + "}";
-            else if (command is GameCommand.EndTurnCommand end && end.Owner == TurnOwner.Player)
+            }
+            else if (command is GameCommand.EndTurnCommand end
+                && end.Owner == TurnOwner.Player)
+            {
                 json = "{\"type\":\"end\"}";
+            }
+            else if (command is GameCommand.SurrenderCommand)
+            {
+                json = "{\"type\":\"surrender\"}";
+            }
 
-            if (json == null || _socket == null || _socket.State != WebSocketState.Open)
-                return CommandResult.Fail("今は実行できません。", CommandResultCode.InvalidArgument);
+            if (json == null
+                || _socket == null
+                || _socket.State != WebSocketState.Open)
+            {
+                return CommandResult.Fail(
+                    "今は実行できません。",
+                    CommandResultCode.InvalidArgument);
+            }
 
             await _socket.SendText(json);
+
             return CommandResult.Success;
         }
 
@@ -149,13 +179,21 @@ namespace Game.Infrastructure
                 return;
             }
 
-            var result = message.result == "win" ? BattleResult.PlayerWon
-                : message.result == "lose" ? BattleResult.EnemyWon
-                : BattleResult.Playing;
+            // サーバーから受け取った残り時間をローカルの時刻に変換
+            TurnDeadline = Time.realtimeSinceStartup
+                + Mathf.Max(0, message.remainingMs) / 1000f;
+
+            var result = message.result == "win"
+                ? BattleResult.PlayerWon
+                : message.result == "lose"
+                    ? BattleResult.EnemyWon
+                    : BattleResult.Playing;
 
             IsFirst = message.youAreFirst;
 
-            Debug.Log($"あなたは{(IsFirst ? "先攻" : "後攻")} / {(message.yourTurn ? "自分" : "相手")}の番");
+            Debug.Log(
+                $"あなたは{(IsFirst ? "先攻" : "後攻")} / " +
+                $"{(message.yourTurn ? "自分" : "相手")}の番");
 
             MyCharacterId = message.you.character;
             OpponentCharacterId = message.opponent.character;
@@ -168,6 +206,7 @@ namespace Game.Infrastructure
                 result);
 
             _store.Dispatch(_ => next);
+
             _started.TrySetResult();
         }
 
@@ -179,10 +218,14 @@ namespace Game.Infrastructure
                 statuses = statuses.SetItem(StatusType.Strength, s.strength);
 
             if (s.gainOnAttack > 0)
-                statuses = statuses.SetItem(StatusType.GainStrengthOnBasicAttack, s.gainOnAttack);
+                statuses = statuses.SetItem(
+                    StatusType.GainStrengthOnBasicAttack,
+                    s.gainOnAttack);
 
             if (s.giveOnAttack > 0)
-                statuses = statuses.SetItem(StatusType.GiveStrengthOnBasicAttack, s.giveOnAttack);
+                statuses = statuses.SetItem(
+                    StatusType.GiveStrengthOnBasicAttack,
+                    s.giveOnAttack);
 
             return new SideState(
                 new Health(s.hp),
@@ -198,7 +241,10 @@ namespace Game.Infrastructure
                 statuses);
         }
 
-        private static ImmutableArray<Card> Cards(CardData[] known, int count, int hiddenId)
+        private static ImmutableArray<Card> Cards(
+            CardData[] known,
+            int count,
+            int hiddenId)
         {
             if (known == null || known.Length == 0)
                 return Hidden(count, hiddenId);
@@ -211,7 +257,9 @@ namespace Game.Infrastructure
             return cards.ToImmutable();
         }
 
-        private static ImmutableArray<Card> Hidden(int count, int firstId)
+        private static ImmutableArray<Card> Hidden(
+            int count,
+            int firstId)
         {
             var cards = ImmutableArray.CreateBuilder<Card>();
 
@@ -237,19 +285,43 @@ namespace Game.Infrastructure
         [Serializable]
         private class Side
         {
-            public int hp, energy, attacked, blocked, strength, gainOnAttack, giveOnAttack, pendingEnergy;
-            public int handCount, deckCount, discardCount, exhaustCount;
-            public CardData[] hand, deck, discard, exhaust;
+            public int hp;
+            public int energy;
+            public int attacked;
+            public int blocked;
+            public int strength;
+            public int gainOnAttack;
+            public int giveOnAttack;
+            public int pendingEnergy;
+
+            public int handCount;
+            public int deckCount;
+            public int discardCount;
+            public int exhaustCount;
+
+            public CardData[] hand;
+            public CardData[] deck;
+            public CardData[] discard;
+            public CardData[] exhaust;
+
             public string character;
         }
 
         [Serializable]
         private class Message
         {
-            public string type, result, room;
+            public string type;
+            public string result;
+            public string room;
+
             public int turn;
-            public bool yourTurn, youAreFirst;
-            public Side you, opponent;
+            public int remainingMs;
+
+            public bool yourTurn;
+            public bool youAreFirst;
+
+            public Side you;
+            public Side opponent;
         }
     }
 }

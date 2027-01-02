@@ -65,6 +65,7 @@ namespace Game.Presentation
             _gameStartedDisposable = _gameStartedSubscriber.Subscribe(OnGameStartedAsync);
             _gamePauseDisposable = _gamePauseSubscriber.Subscribe(OnGamePausedAsync);
             _gameFinishedDisposable = _gameFinishedSubscriber.Subscribe(OnGameFinishedAsync);
+            _gameMainUIInstance.WaitingPanel.SetActive(true);
         }
         public void Dispose()
         {
@@ -81,6 +82,7 @@ namespace Game.Presentation
 
         private UniTask OnGameStartedAsync(GameStartedMessage msg, CancellationToken cancellationToken)
         {
+            _gameMainUIInstance.WaitingPanel.SetActive(false);
             _commandBinder.Bind();
             _bgmPlayer.PlayBGM(_bgmSO.bgmClips[0]);
             return UniTask.CompletedTask;

@@ -54,6 +54,7 @@ namespace Game.Application.Runner
 
                     case GameCommand.PlayCardCommand:
                     case GameCommand.EndTurnCommand:
+                    case GameCommand.SurrenderCommand:
                         var result = await _handler.HandleAsync(cmd, ct);
                         if (!result)
                             _logger.LogWarning($"Failed: {cmd.GetType().Name}");

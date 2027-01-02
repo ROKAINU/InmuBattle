@@ -25,6 +25,8 @@ namespace Game.Infrastructure.LifetimeScopes
     {
         [SerializeField] private BGMSO bgmSO = null!;
         [SerializeField] private GameMainUIInstance gameMainUIInstance = null!;
+        [SerializeField] private CharacterVisualSO characterVisuals = null!;
+
         
         [SerializeField] private DebugSettingsSO? debugSettings;
 
@@ -102,6 +104,7 @@ namespace Game.Infrastructure.LifetimeScopes
             builder.RegisterEntryPoint<GameMainPresenter>(Lifetime.Scoped);
             builder.RegisterEntryPoint<GameMainHudPresenter>(Lifetime.Scoped);
             builder.Register<GameMainCommandBinder>(Lifetime.Scoped);
+            builder.RegisterInstance(characterVisuals);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (debugSettings != null)
